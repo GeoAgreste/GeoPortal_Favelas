@@ -69,20 +69,23 @@
         left: 0;
         width: 100vw;
         height: 100vh;
-        background: linear-gradient(90deg, rgba(10,18,32,.76), rgba(10,18,32,.34)), url('./static/favela-comunidade.webp') center center / cover no-repeat;
+        background: linear-gradient(115deg, rgba(7,15,29,.72), rgba(7,15,29,.38)), url('./static/favela-comunidade.webp') center center / cover no-repeat;
+        background-color: #101827;
         z-index: 2000;
         display: flex;
         flex-direction: column;
         overflow: hidden;
-        transition: opacity 0.6s ease, visibility 0.6s ease;
+        transition: none;
     }
     #landing-page > * { position: relative; z-index: 1; }
-    .landing-header { background: rgba(15,23,42,.94); backdrop-filter: blur(10px); }
-    .landing-content { flex: 1; }
-    .landing-text { background: rgba(255,255,255,.94); border: 1px solid rgba(255,255,255,.55); border-radius: 16px; padding: clamp(18px,2.2vw,30px); box-shadow: 0 18px 50px rgba(0,0,0,.20); }
-    .landing-text h2 { color: #0f172a; }
-    .landing-text p { color: #334155; }
-    .landing-mockup { box-shadow: 0 24px 60px rgba(0,0,0,.42); }
+    .landing-header { background: rgba(15,23,42,.92); backdrop-filter: blur(12px); border: 0 !important; box-shadow: none !important; }
+    .landing-content { flex: 1; gap: clamp(1.25rem,3vw,2.8rem); padding-top: clamp(1.2rem,3vh,2.4rem); padding-bottom: clamp(1.2rem,3vh,2.4rem); }
+    .landing-text { background: rgba(248,250,252,.82); border: 1px solid rgba(255,255,255,.42); border-radius: 18px; padding: clamp(20px,2.4vw,34px); box-shadow: 0 18px 50px rgba(0,0,0,.22); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+    .landing-text h2 { color: #0f172a; text-wrap: balance; }
+    .landing-text p { color: #263449; }
+    .landing-mockup { box-shadow: 0 24px 60px rgba(0,0,0,.38); }
+    .landing-header { border-bottom: 0 !important; }
+    #landing-page.landing-hidden { opacity: 0; visibility: hidden; transition: none !important; }
     .landing-dashboard { margin-bottom: 24px; }
     .landing-hidden {
         opacity: 0;
@@ -98,8 +101,8 @@
         justify-content: space-between; /* Modificado para espaçar a logo e o botão */
         flex-wrap: wrap; /* Permite quebrar linha em telas muito pequenas */
         gap: 15px;
-        border-bottom: 4px solid var(--color-secondary);
-        box-shadow: var(--shadow-md);
+        border-bottom: 0;
+        box-shadow: none;
     }
 
     .landing-brand-group {
@@ -1155,7 +1158,7 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
       <div class="form-group" id="geoLayerGroup" style="display:none"><label>Nome técnico da camada (WMS: layers / WFS: typeName)</label><input id="geoLayerName" type="text" placeholder="workspace:nome_da_camada"></div>
       <div class="form-group"><label>Abrangência (UFs separadas por vírgula)</label><input id="geoAbrangencia" type="text" placeholder="BA, SE ou BR"></div>
       <input type="hidden" id="geoEditId">
-      <div class="geodata-oam-info" id="geoOamHelp" style="display:none"><i class="fas fa-external-link-alt"></i> Busque uma ortofoto no <a href="https://map.openaerialmap.org/" target="_blank" rel="noopener">OpenAerialMap</a>, copie a URL XYZ do serviço e cole aqui. A URL precisa conter {z}, {x} e {y}.</div>
+      <div class="geodata-oam-info" id="geoOamHelp" style="display:none"><i class="fas fa-external-link-alt"></i> Cole a URL de tiles contendo {z}, {x} e {y}. URLs antigas do OpenAerialMap (tiles.openaerialmap.org) são convertidas automaticamente para o serviço atual quando possível. Para TMS genérico, mantenha a URL original; para XYZ, use origem no canto superior esquerdo. Consulte o <a href="https://map.openaerialmap.org/" target="_blank" rel="noopener">OpenAerialMap</a>.</div>
       <button class="btn-submit" onclick="salvarCamadaGeodata()"><i class="fas fa-cloud-upload-alt"></i> Salvar e disponibilizar camada</button>
     </div>
   </div>
@@ -1174,12 +1177,13 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
     function entrarNoApp() {
         if (!currentUser) { abrirModalLoginUsuario(); return; }
         const landing = document.getElementById('landing-page');
+        // Oculta a introdução sem revelar gradualmente o mapa-base que carrega por baixo.
         landing.classList.add('landing-hidden');
-        
-        setTimeout(() => {
-            landing.style.display = 'none';
-            map.invalidateSize(); 
-        }, 600);
+        landing.style.display = 'none';
+        requestAnimationFrame(() => {
+            map.invalidateSize(true);
+            setTimeout(() => map.invalidateSize(true), 180);
+        });
     }
 
     /**
@@ -1581,6 +1585,18 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
             renderizarListaCamadasGeodata();
         }catch(e){document.getElementById('geodataLayerList').innerHTML='<small>Não foi possível carregar as camadas: '+escapeHtml(e.message)+'</small>';}
     }
+    // URLs legadas do OpenAerialMap são redirecionadas para o endpoint atual do HOTOSM.
+    function prepararUrlTiles(layer){
+        let url=String(layer.url||'').trim();
+        const legacyOam=url.match(/^https?:\/\/tiles\.openaerialmap\.org\/([a-f0-9]+)\/0\/([a-f0-9]+)\/\{z\}\/\{x\}\/\{y\}\/??$/i);
+        if(legacyOam){
+            const itemId=legacyOam[2];
+            url=`https://tiles.imagery.hotosm.org/raster/collections/openaerialmap/items/${itemId}/tiles/WebMercatorQuad/{z}/{x}/{y}?assets=visual`;
+            return {url,tms:false,attribution:'© OpenAerialMap / HOTOSM'};
+        }
+        return {url,tms:layer.tipo==='TMS',attribution:layer.tipo==='OAM'?'© OpenAerialMap':'Tiles · serviço externo'};
+    }
+
     async function criarLayerLeaflet(layer){
         try{
             let leafletLayer;
@@ -1600,8 +1616,10 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
                 const data=await apiRequest('/api/layers/'+layer.id+'/features');
                 leafletLayer=L.geoJSON(data,{style:{color:'#7c3aed',weight:2,fillOpacity:.15},pointToLayer:(f,ll)=>L.circleMarker(ll,{radius:5,color:'#6d28d9'}),onEachFeature:popupFeature});
             }else if(['TMS','XYZ','OAM','ORTOFOTO'].includes(layer.tipo)){
-                if(!layer.url.includes('{z}')||!layer.url.includes('{x}')||!layer.url.includes('{y}')) throw new Error('A URL de tiles precisa conter {z}, {x} e {y}.');
-                leafletLayer=L.tileLayer(layer.url,{maxZoom:23,tms:layer.tipo==='TMS',attribution:layer.tipo==='OAM'?'© OpenAerialMap':'Tiles · serviço externo'});
+                const tiles=prepararUrlTiles(layer);
+                if(!['{z}','{x}','{y}'].every(token=>tiles.url.includes(token))) throw new Error('A URL de tiles precisa conter {z}, {x} e {y}.');
+                leafletLayer=L.tileLayer(tiles.url,{minZoom:0,maxZoom:23,maxNativeZoom:22,tileSize:256,tms:tiles.tms,attribution:tiles.attribution,errorTileUrl:''});
+                leafletLayer.on('tileerror',()=>{ if(!layer._tileErrorNotified){layer._tileErrorNotified=true;console.warn('Falha ao carregar tiles da camada '+layer.nome+'. Verifique URL, serviço e nível de zoom.');} });
             }else if(layer.tipo==='WMTS'){
                 let template=layer.url.replaceAll('{TileMatrix}','{z}').replaceAll('{TileRow}','{y}').replaceAll('{TileCol}','{x}');
                 if(!template.includes('{z}')||!template.includes('{x}')||!template.includes('{y}')) throw new Error('O WMTS deve usar URL REST com {TileMatrix}, {TileRow} e {TileCol}, ou template XYZ.');
