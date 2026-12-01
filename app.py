@@ -24,14 +24,10 @@ app.config["MAX_CONTENT_LENGTH"] = 30 * 1024 * 1024
 app.config.update(
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SECURE=os.environ.get("COOKIE_SECURE", "true").lower() == "true",
-    # GitHub Pages e Render são domínios diferentes. O cookie de sessão
-    # precisa de SameSite=None e Secure para acompanhar credentials: include.
     SESSION_COOKIE_SAMESITE=os.environ.get("SESSION_COOKIE_SAMESITE", "None"),
     PERMANENT_SESSION_LIFETIME=60 * 60 * 12,
 )
 
-# Informe apenas as origens (protocolo + domínio), sem caminhos ou barras finais.
-# Exemplo: https://geoagreste.github.io
 CORS_ORIGINS = {
     origin.strip().rstrip("/")
     for origin in os.environ.get(
@@ -56,7 +52,6 @@ def add_cors_headers(response):
         )
         response.headers["Access-Control-Max-Age"] = "86400"
 
-        # Informa caches/proxies que a resposta varia conforme a origem.
         vary = response.headers.get("Vary")
         if vary:
             values = [item.strip() for item in vary.split(",")]
@@ -130,7 +125,6 @@ def init_db():
                         updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
                     )
                 """)
-                # Migra a restrição antiga, que aceitava apenas GEOJSON/WMS/WFS/OAM.
                 cur.execute("ALTER TABLE commap_layers DROP CONSTRAINT IF EXISTS commap_layers_tipo_check")
                 cur.execute("ALTER TABLE commap_layers ADD CONSTRAINT commap_layers_tipo_check CHECK (tipo IN ('GEOJSON','SHPZIP','WMS','WFS','TMS','WMTS','XYZ','OAM','ORTOFOTO'))")
                 cur.execute("ALTER TABLE commap_layers ADD COLUMN IF NOT EXISTS arquivo_zip BYTEA")
@@ -147,7 +141,6 @@ def init_db():
 
 @app.before_request
 def ensure_database_ready():
-    # Preflight CORS não deve depender de uma conexão com o banco.
     if request.method != "OPTIONS" and request.path.startswith("/api/") and not DB_READY:
         with DB_INIT_LOCK:
             if not DB_READY:
@@ -195,8 +188,6 @@ def insert_base(cur, base, owner_user_id=None):
     return cur.fetchone()[0]
 
 
-
-# Camadas geoespaciais compartilhadas. Os arquivos e metadados ficam no PostgreSQL.
 def layer_to_dict(row, current_user_id=None, is_admin=False):
     owner_id = row.get("owner_user_id")
     return {
@@ -256,9 +247,18 @@ def validate_layer_metadata(payload):
     nome_camada = str(payload.get("nome_camada", "")).strip() or None
     allowed = ("GEOJSON", "SHPZIP", "WMS", "WFS", "TMS", "WMTS", "XYZ", "OAM", "ORTOFOTO")
     if not nome or tipo not in allowed:
-        raise ValueError("Informe um nome e um tipo WMS, WFS, TMS, WMTS ou serviço XYZ/ortofoto.")
+        raise ValueError("Informe um nome e um tipo WMS, WFS, TMS, WMTS, Shapefile (.zip) ou GeoJSON.")
     if tipo not in ("GEOJSON", "SHPZIP"):
-        normalized = (url or "").replace("{z}", "1").replace("{x}", "1").replace("{y}", "1").replace("{TileMatrix}", "1").replace("{TileRow}", "1").replace("{TileCol}", "1")
+        normalized = (
+            (url or "")
+            .replace("{z}", "1")
+            .replace("{x}", "1")
+            .replace("{y}", "1")
+            .replace("{-y}", "1")
+            .replace("{TileMatrix}", "1")
+            .replace("{TileRow}", "1")
+            .replace("{TileCol}", "1")
+        )
         parsed_url = urlparse(normalized)
         if not url or parsed_url.scheme not in ("http", "https") or not parsed_url.netloc:
             raise ValueError("Informe uma URL HTTP/HTTPS válida.")
@@ -334,6 +334,7 @@ def upload_geojson_layer():
 @login_required
 def upload_shapefile_layer():
     import zipfile
+    import io
     file = request.files.get("file")
     nome = str(request.form.get("nome", "")).strip()
     if not file or not nome:
@@ -342,7 +343,6 @@ def upload_shapefile_layer():
     if len(raw) > 25 * 1024 * 1024:
         return jsonify({"error": "O arquivo ZIP ultrapassa o limite de 25 MB."}), 413
     try:
-        import io
         with zipfile.ZipFile(io.BytesIO(raw)) as archive:
             entries = [info for info in archive.infolist() if not info.is_dir()]
             names = [info.filename.replace("\\", "/").lower() for info in entries]
@@ -466,6 +466,7 @@ def delete_layer(layer_id):
     finally:
         conn.close()
 
+
 @app.put("/api/layers/<int:layer_id>/file")
 @login_required
 def replace_layer_file(layer_id):
@@ -574,11 +575,6 @@ def proxy_wfs_features(layer_id):
 
 @app.get("/api/layers/<int:layer_id>/wms")
 def proxy_wms_tile(layer_id):
-    """Proxy WMS GetMap tiles through Render, avoiding browser CORS/mixed content.
-
-    The upstream URL is validated as a public HTTP(S) endpoint. The saved layer
-    name is authoritative; tile geometry/size/CRS parameters come from Leaflet.
-    """
     conn = db_connect()
     try:
         with conn.cursor(cursor_factory=RealDictCursor) as cur:
@@ -591,7 +587,6 @@ def proxy_wms_tile(layer_id):
     try:
         parsed = public_http_url(row["url"])
         params = dict(parse_qsl(parsed.query, keep_blank_values=True))
-        # Forward only standard WMS image request parameters from Leaflet.
         allowed = {"service", "request", "version", "layers", "styles", "format",
                    "transparent", "width", "height", "bbox", "srs", "crs", "exceptions", "time"}
         for key, value in request.args.items():
@@ -855,8 +850,6 @@ def dashboard_data():
                 ) d WHERE estado <> '' GROUP BY estado ORDER BY estado
             """)
             by_state = [{"estado": r["estado"], "total": r["total"]} for r in cur.fetchall()]
-            # RealDictCursor retorna linhas indexadas pelo nome da coluna,
-            # portanto os COUNTs precisam de alias e acesso por chave.
             if user_id:
                 cur.execute("SELECT COUNT(*) AS total FROM commap_bases WHERE owner_user_id=%s", (user_id,))
             else:
@@ -895,7 +888,6 @@ def admin_logout():
 
 
 def keep_alive_worker():
-    # Um único worker Gunicorn é recomendado para evitar threads duplicadas.
     db_enabled = os.environ.get("KEEP_ALIVE_DB_ENABLED", "true").lower() == "true"
     db_interval = max(60, int(os.environ.get("KEEP_ALIVE_DB_INTERVAL", "250")))
     render_enabled = os.environ.get("KEEP_ALIVE_ENABLED", "true").lower() == "true"
