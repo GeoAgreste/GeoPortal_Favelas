@@ -12,7 +12,7 @@ from urllib.request import Request, urlopen
 
 import psycopg2
 from psycopg2.extras import RealDictCursor, Json
-from flask import Flask, jsonify, request, session, send_from_directory
+from flask import Flask, jsonify, request, session, send_from_directory, make_response
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 STATIC_DIR = os.path.join(BASE_DIR, "static")
@@ -310,6 +310,55 @@ def proxy_wfs_features(layer_id):
     except Exception as exc:
         log.warning("Falha ao consultar WFS %s: %s", layer_id, exc)
         return jsonify({"error": "Não foi possível consultar o WFS: " + str(exc)}), 502
+
+
+@app.get("/api/layers/<int:layer_id>/wms")
+def proxy_wms_tile(layer_id):
+    """Proxy WMS GetMap tiles through Render, avoiding browser CORS/mixed content.
+
+    The upstream URL is validated as a public HTTP(S) endpoint. The saved layer
+    name is authoritative; tile geometry/size/CRS parameters come from Leaflet.
+    """
+    conn = db_connect()
+    try:
+        with conn.cursor(cursor_factory=RealDictCursor) as cur:
+            cur.execute("SELECT url, nome_camada FROM commap_layers WHERE id=%s AND tipo='WMS'", (layer_id,))
+            row = cur.fetchone()
+    finally:
+        conn.close()
+    if not row:
+        return jsonify({"error": "Camada WMS não encontrada."}), 404
+    try:
+        parsed = public_http_url(row["url"])
+        params = dict(parse_qsl(parsed.query, keep_blank_values=True))
+        # Forward only standard WMS image request parameters from Leaflet.
+        allowed = {"service", "request", "version", "layers", "styles", "format",
+                   "transparent", "width", "height", "bbox", "srs", "crs", "exceptions", "time"}
+        for key, value in request.args.items():
+            if key.lower() in allowed:
+                params[key] = value
+        params.update({"service": "WMS", "request": "GetMap", "layers": row["nome_camada"],
+                       "format": request.args.get("format", "image/png"),
+                       "transparent": request.args.get("transparent", "true")})
+        params.setdefault("version", "1.1.1")
+        target = urlunparse(parsed._replace(query=urlencode(params)))
+        req = Request(target, headers={"User-Agent": "GeoPortal-Favelas/1.1", "Accept": "image/png,image/jpeg,*/*"})
+        with urlopen(req, timeout=30) as upstream:
+            content_type = upstream.headers.get("Content-Type", "image/png")
+            payload = upstream.read(8 * 1024 * 1024 + 1)
+            if len(payload) > 8 * 1024 * 1024:
+                return jsonify({"error": "Resposta WMS excedeu 8 MB."}), 502
+        if not content_type.lower().startswith("image/"):
+            preview = payload[:1200].decode("utf-8", errors="replace")
+            log.warning("WMS %s retornou conteúdo não-imagem: %s", layer_id, preview)
+            return jsonify({"error": "O servidor WMS não retornou uma imagem. Verifique GetCapabilities, nome da camada e disponibilidade do serviço."}), 502
+        response = make_response(payload)
+        response.headers["Content-Type"] = content_type
+        response.headers["Cache-Control"] = "public, max-age=300"
+        return response
+    except Exception as exc:
+        log.warning("Falha no proxy WMS %s: %s", layer_id, exc)
+        return jsonify({"error": "Não foi possível obter imagem do WMS: " + str(exc)}), 502
 
 
 def admin_required(fn):
