@@ -17,9 +17,49 @@ app.secret_key = os.environ.get("SECRET_KEY", "CHANGE-ME-BEFORE-DEPLOYMENT")
 app.config.update(
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SECURE=os.environ.get("COOKIE_SECURE", "true").lower() == "true",
-    SESSION_COOKIE_SAMESITE="Lax",
+    # GitHub Pages e Render são domínios diferentes. O cookie de sessão
+    # precisa de SameSite=None e Secure para acompanhar credentials: include.
+    SESSION_COOKIE_SAMESITE=os.environ.get("SESSION_COOKIE_SAMESITE", "None"),
     PERMANENT_SESSION_LIFETIME=60 * 60 * 12,
 )
+
+# Informe apenas as origens (protocolo + domínio), sem caminhos ou barras finais.
+# Exemplo: https://geoagreste.github.io
+CORS_ORIGINS = {
+    origin.strip().rstrip("/")
+    for origin in os.environ.get(
+        "CORS_ORIGINS", "https://geoagreste.github.io"
+    ).split(",")
+    if origin.strip()
+}
+
+
+@app.after_request
+def add_cors_headers(response):
+    """Libera chamadas do frontend autorizado, inclusive preflight e cookies."""
+    origin = request.headers.get("Origin", "").rstrip("/")
+    if origin and origin in CORS_ORIGINS:
+        response.headers["Access-Control-Allow-Origin"] = origin
+        response.headers["Access-Control-Allow-Credentials"] = "true"
+        response.headers["Access-Control-Allow-Methods"] = (
+            "GET, POST, PUT, PATCH, DELETE, OPTIONS"
+        )
+        response.headers["Access-Control-Allow-Headers"] = (
+            "Content-Type, Authorization, X-Requested-With"
+        )
+        response.headers["Access-Control-Max-Age"] = "86400"
+
+        # Informa caches/proxies que a resposta varia conforme a origem.
+        vary = response.headers.get("Vary")
+        if vary:
+            values = [item.strip() for item in vary.split(",")]
+            if "Origin" not in values:
+                response.headers["Vary"] = f"{vary}, Origin"
+        else:
+            response.headers["Vary"] = "Origin"
+
+    return response
+
 
 logging.basicConfig(level=logging.INFO)
 log = logging.getLogger("commap")
@@ -60,7 +100,8 @@ def init_db():
 
 @app.before_request
 def ensure_database_ready():
-    if request.path.startswith("/api/") and not DB_READY:
+    # Preflight CORS não deve depender de uma conexão com o banco.
+    if request.method != "OPTIONS" and request.path.startswith("/api/") and not DB_READY:
         with DB_INIT_LOCK:
             if not DB_READY:
                 init_db()
