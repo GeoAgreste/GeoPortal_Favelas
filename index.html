@@ -69,14 +69,21 @@
         left: 0;
         width: 100vw;
         height: 100vh;
-        background-color: var(--color-bg-app);
-        z-index: 99999;
+        background: linear-gradient(90deg, rgba(10,18,32,.76), rgba(10,18,32,.34)), url('./static/favela-comunidade.webp') center center / cover no-repeat;
+        z-index: 2000;
         display: flex;
         flex-direction: column;
         overflow: hidden;
         transition: opacity 0.6s ease, visibility 0.6s ease;
     }
-    
+    #landing-page > * { position: relative; z-index: 1; }
+    .landing-header { background: rgba(15,23,42,.94); backdrop-filter: blur(10px); }
+    .landing-content { flex: 1; }
+    .landing-text { background: rgba(255,255,255,.94); border: 1px solid rgba(255,255,255,.55); border-radius: 16px; padding: clamp(18px,2.2vw,30px); box-shadow: 0 18px 50px rgba(0,0,0,.20); }
+    .landing-text h2 { color: #0f172a; }
+    .landing-text p { color: #334155; }
+    .landing-mockup { box-shadow: 0 24px 60px rgba(0,0,0,.42); }
+    .landing-dashboard { margin-bottom: 24px; }
     .landing-hidden {
         opacity: 0;
         visibility: hidden;
@@ -674,7 +681,7 @@
        ========================================================================== */
     .modal-overlay {
         display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
-        background: rgba(15, 23, 42, 0.8); z-index: 3000; justify-content: center; align-items: center; backdrop-filter: blur(5px);
+        background: rgba(15, 23, 42, 0.8); z-index: 100010; justify-content: center; align-items: center; backdrop-filter: blur(5px);
     }
     
     .modal-content {
@@ -831,10 +838,8 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
         
         <!-- BOTÃO SUPERIOR COMMAP (MOVIDO PARA A TELA INICIAL) -->
         <div class="landing-auth-actions">
-            <button onclick="abrirModalLoginUsuario()"><i class="fas fa-sign-in-alt"></i> Entrar</button>
-            <button class="primary" onclick="abrirModalCadastroUsuario()"><i class="fas fa-user-plus"></i> Criar conta</button>
-            <button onclick="abrirModalLoginAdmin()"><i class="fas fa-user-shield"></i> Administrador</button>
-            <a href="https://gpgeo.ufba.br/commap/" target="_blank" rel="noopener" class="btn-saiba-mais" title="Visitar o site do ComMap"><i class="fas fa-external-link-alt"></i> Saiba mais</a>
+            <button class="primary landing-access" onclick="abrirModalLoginUsuario()"><i class="fas fa-arrow-right-to-bracket"></i> Acessar plataforma</button>
+            <a href="https://gpgeo.ufba.br/commap/" target="_blank" rel="noopener" class="btn-saiba-mais" title="Conheça o projeto ComMap"><i class="fas fa-circle-info"></i> Sobre o ComMap</a>
         </div>
     </header>
     
@@ -866,7 +871,7 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
             </div>
             
             <button class="landing-btn" onclick="entrarNoApp()">
-                <i class="fas fa-map-marked-alt"></i> Acessar o GeoPortal
+                <i class="fas fa-map-marked-alt"></i> Entrar no GeoPortal
             </button>
         </div>
     </main>
@@ -974,7 +979,8 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
       <div class="form-group"><label>E-mail ou CPF</label><input id="userLoginIdentifier" autocomplete="username" placeholder="seu@email.com ou CPF"></div>
       <div class="form-group"><label>Senha</label><input id="userLoginPassword" type="password" autocomplete="current-password" onkeyup="if(event.key==='Enter') autenticarUsuario()"></div>
       <button class="btn-submit" onclick="autenticarUsuario()"><i class="fas fa-sign-in-alt"></i> Entrar</button>
-      <p style="text-align:center;font-size:.85rem;color:#64748b">Ainda não possui conta? <a href="#" onclick="fecharModalAuth();abrirModalCadastroUsuario();return false">Cadastre-se aqui</a></p>
+      <p style="text-align:center;font-size:.9rem;color:#64748b">Ainda não possui conta? <a href="#" onclick="fecharModalAuth();abrirModalCadastroUsuario();return false">Criar uma conta gratuitamente</a></p>
+      <div style="text-align:center;border-top:1px solid #e2e8f0;padding-top:14px;margin-top:2px;font-size:.85rem;color:#64748b">Acesso institucional: <a href="#" onclick="fecharModalAuth();abrirModalLoginAdmin();return false" style="font-weight:700;color:#b77905">entrar como administrador</a></div>
     </div>
   </div>
 </div>
@@ -2105,8 +2111,8 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
      */
     let editIndex = -1;
 
-    function abrirModalLoginUsuario(){document.getElementById('userLoginModal').style.display='flex';document.getElementById('userLoginIdentifier').focus();}
-    function abrirModalCadastroUsuario(){document.getElementById('userRegisterModal').style.display='flex';}
+    function abrirModalLoginUsuario(){fecharModalAuth();document.getElementById('userLoginModal').style.display='flex';setTimeout(()=>document.getElementById('userLoginIdentifier').focus(),50);}
+    function abrirModalCadastroUsuario(){fecharModalAuth();document.getElementById('userRegisterModal').style.display='flex';}
     function fecharModalAuth(){document.getElementById('userLoginModal').style.display='none';document.getElementById('userRegisterModal').style.display='none';}
 
     async function autenticarUsuario(){
@@ -2304,6 +2310,18 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
             if (btn) { btn.innerHTML = original; btn.style.pointerEvents = 'auto'; }
         }
     }
+
+    // Fecha modais pelo teclado ou ao clicar fora do cartão.
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') {
+            document.querySelectorAll('.modal-overlay').forEach(el => el.style.display = 'none');
+        }
+    });
+    document.querySelectorAll('.modal-overlay').forEach(overlay => {
+        overlay.addEventListener('click', event => {
+            if (event.target === overlay) overlay.style.display = 'none';
+        });
+    });
 
     // Recupera sessão e carrega os registros persistidos no PostgreSQL do Neon.
     verificarSessao();
