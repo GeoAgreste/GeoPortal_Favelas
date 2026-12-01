@@ -2,6 +2,11 @@ import os
 import time
 import threading
 import logging
+import json
+import re
+import ipaddress
+import socket
+from urllib.parse import urlparse, urlencode, urlunparse, parse_qsl
 from functools import wraps
 from urllib.request import Request, urlopen
 
@@ -14,6 +19,7 @@ STATIC_DIR = os.path.join(BASE_DIR, "static")
 
 app = Flask(__name__, static_folder=STATIC_DIR, static_url_path="/static")
 app.secret_key = os.environ.get("SECRET_KEY", "CHANGE-ME-BEFORE-DEPLOYMENT")
+app.config["MAX_CONTENT_LENGTH"] = 9 * 1024 * 1024
 app.config.update(
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SECURE=os.environ.get("COOKIE_SECURE", "true").lower() == "true",
@@ -93,6 +99,18 @@ def init_db():
                     )
                 """)
                 cur.execute("CREATE INDEX IF NOT EXISTS idx_commap_bases_nome ON commap_bases (nome_base)")
+                cur.execute("""
+                    CREATE TABLE IF NOT EXISTS commap_layers (
+                        id BIGSERIAL PRIMARY KEY,
+                        nome TEXT NOT NULL,
+                        tipo TEXT NOT NULL CHECK (tipo IN ('GEOJSON','WMS','WFS','OAM')),
+                        url TEXT,
+                        nome_camada TEXT,
+                        geojson JSONB,
+                        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+                    )
+                """)
+                cur.execute("CREATE INDEX IF NOT EXISTS idx_commap_layers_tipo ON commap_layers (tipo)")
     finally:
         conn.close()
     DB_READY = True
@@ -144,6 +162,154 @@ def insert_base(cur, base):
         Json(base.get("coordenadas")) if base.get("coordenadas") is not None else None,
     ))
     return cur.fetchone()[0]
+
+
+
+# Camadas geoespaciais compartilhadas: metadados e GeoJSON ficam no Neon.
+def layer_to_dict(row):
+    return {"id": row["id"], "nome": row["nome"], "tipo": row["tipo"],
+            "url": row["url"], "nome_camada": row["nome_camada"],
+            "created_at": row["created_at"].isoformat() if row.get("created_at") else None}
+
+
+@app.get("/api/layers")
+def list_layers():
+    conn = db_connect()
+    try:
+        with conn.cursor(cursor_factory=RealDictCursor) as cur:
+            cur.execute("SELECT id, nome, tipo, url, nome_camada, created_at FROM commap_layers ORDER BY id DESC")
+            return jsonify({"layers": [layer_to_dict(row) for row in cur.fetchall()]})
+    finally:
+        conn.close()
+
+
+@app.post("/api/layers")
+def create_layer():
+    payload = request.get_json(silent=True) or {}
+    nome = str(payload.get("nome", "")).strip()
+    tipo = str(payload.get("tipo", "")).upper().strip()
+    url = str(payload.get("url", "")).strip() or None
+    nome_camada = str(payload.get("nome_camada", "")).strip() or None
+    if not nome or tipo not in ("WMS", "WFS", "OAM"):
+        return jsonify({"error": "Informe nome e tipo WMS, WFS ou OAM."}), 400
+    if not url or urlparse(url).scheme not in ("http", "https") or not urlparse(url).netloc:
+        return jsonify({"error": "Informe uma URL HTTP/HTTPS válida."}), 400
+    if tipo in ("WMS", "WFS") and not nome_camada:
+        return jsonify({"error": "Informe o nome técnico da camada (layers/typeName)."}), 400
+    conn = db_connect()
+    try:
+        with conn:
+            with conn.cursor() as cur:
+                cur.execute("""INSERT INTO commap_layers (nome, tipo, url, nome_camada)
+                               VALUES (%s, %s, %s, %s) RETURNING id""", (nome, tipo, url, nome_camada))
+                layer_id = cur.fetchone()[0]
+        return jsonify({"status": "ok", "id": layer_id}), 201
+    finally:
+        conn.close()
+
+
+@app.post("/api/layers/geojson")
+def upload_geojson_layer():
+    file = request.files.get("file")
+    nome = str(request.form.get("nome", "")).strip()
+    if not file or not nome:
+        return jsonify({"error": "Selecione um GeoJSON e informe o nome da camada."}), 400
+    raw = file.read(8 * 1024 * 1024 + 1)
+    if len(raw) > 8 * 1024 * 1024:
+        return jsonify({"error": "O GeoJSON ultrapassa o limite de 8 MB."}), 413
+    try:
+        geojson = json.loads(raw.decode("utf-8-sig"))
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        return jsonify({"error": "Arquivo GeoJSON inválido. Verifique a estrutura e a codificação UTF-8."}), 400
+    if not isinstance(geojson, dict) or geojson.get("type") not in ("FeatureCollection", "Feature", "GeometryCollection", "Point", "MultiPoint", "LineString", "MultiLineString", "Polygon", "MultiPolygon"):
+        return jsonify({"error": "O arquivo não contém uma estrutura GeoJSON reconhecida."}), 400
+    conn = db_connect()
+    try:
+        with conn:
+            with conn.cursor() as cur:
+                cur.execute("INSERT INTO commap_layers (nome, tipo, geojson) VALUES (%s, 'GEOJSON', %s) RETURNING id",
+                            (nome, Json(geojson)))
+                layer_id = cur.fetchone()[0]
+        return jsonify({"status": "ok", "id": layer_id}), 201
+    finally:
+        conn.close()
+
+
+@app.get("/api/layers/<int:layer_id>/geojson")
+def download_geojson_layer(layer_id):
+    conn = db_connect()
+    try:
+        with conn.cursor(cursor_factory=RealDictCursor) as cur:
+            cur.execute("SELECT nome, geojson FROM commap_layers WHERE id=%s AND tipo='GEOJSON'", (layer_id,))
+            row = cur.fetchone()
+            if not row:
+                return jsonify({"error": "GeoJSON não encontrado."}), 404
+            response = jsonify(row["geojson"])
+            safe_name = re.sub(r"[^A-Za-z0-9_-]+", "_", row["nome"]).strip("_") or "camada"
+            response.headers["Content-Disposition"] = f'attachment; filename="{safe_name}.geojson"'
+            return response
+    finally:
+        conn.close()
+
+
+@app.get("/api/layers/<int:layer_id>/data")
+def get_geojson_layer(layer_id):
+    conn = db_connect()
+    try:
+        with conn.cursor(cursor_factory=RealDictCursor) as cur:
+            cur.execute("SELECT geojson FROM commap_layers WHERE id=%s AND tipo='GEOJSON'", (layer_id,))
+            row = cur.fetchone()
+            if not row:
+                return jsonify({"error": "GeoJSON não encontrado."}), 404
+            return jsonify(row["geojson"])
+    finally:
+        conn.close()
+
+
+def public_http_url(url):
+    parsed = urlparse(url)
+    if parsed.scheme not in ("http", "https") or not parsed.hostname:
+        raise ValueError("URL inválida.")
+    try:
+        addresses = socket.getaddrinfo(parsed.hostname, parsed.port or (443 if parsed.scheme == "https" else 80))
+        for item in addresses:
+            ip = ipaddress.ip_address(item[4][0])
+            if not ip.is_global:
+                raise ValueError("O serviço WFS deve estar hospedado em um endereço público.")
+    except socket.gaierror:
+        raise ValueError("Não foi possível localizar o servidor WFS informado.")
+    return parsed
+
+
+@app.get("/api/layers/<int:layer_id>/features")
+def proxy_wfs_features(layer_id):
+    conn = db_connect()
+    try:
+        with conn.cursor(cursor_factory=RealDictCursor) as cur:
+            cur.execute("SELECT url, nome_camada FROM commap_layers WHERE id=%s AND tipo='WFS'", (layer_id,))
+            row = cur.fetchone()
+    finally:
+        conn.close()
+    if not row:
+        return jsonify({"error": "Camada WFS não encontrada."}), 404
+    try:
+        parsed = public_http_url(row["url"])
+        params = dict(parse_qsl(parsed.query, keep_blank_values=True))
+        params.update({"service": "WFS", "version": "2.0.0", "request": "GetFeature",
+                       "typeNames": row["nome_camada"], "outputFormat": "application/json", "count": "5000"})
+        target = urlunparse(parsed._replace(query=urlencode(params)))
+        req = Request(target, headers={"User-Agent": "GeoPortal-Favelas/1.0", "Accept": "application/json"})
+        with urlopen(req, timeout=35) as upstream:
+            data = json.loads(upstream.read(20 * 1024 * 1024 + 1).decode("utf-8"))
+        if not isinstance(data, dict) or data.get("type") not in ("FeatureCollection", "Feature"):
+            return jsonify({"error": "O serviço não retornou GeoJSON. Confira a versão e o nome técnico da camada."}), 502
+        response = jsonify(data)
+        if request.args.get("download") == "1":
+            response.headers["Content-Disposition"] = f'attachment; filename="wfs_camada_{layer_id}.geojson"'
+        return response
+    except Exception as exc:
+        log.warning("Falha ao consultar WFS %s: %s", layer_id, exc)
+        return jsonify({"error": "Não foi possível consultar o WFS: " + str(exc)}), 502
 
 
 def admin_required(fn):
