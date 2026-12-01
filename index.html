@@ -959,6 +959,7 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
         </div>
 
         <button class="btn-admin-header" id="headerAccountButton" onclick="abrirPainelConta()" title="Dashboard e minha conta na plataforma"><i class="fas fa-chart-line"></i> Dashboard</button>
+        <button class="btn-admin-header" id="headerLogoutButton" onclick="sairDaConta()" title="Encerrar sessão e voltar à página inicial" style="display:none;background:#fee2e2;color:#991b1b;border-color:#fecaca"><i class="fas fa-sign-out-alt"></i> Sair</button>
         <button class="btn-admin-header" onclick="abrirModalLoginAdmin()" title="Acesso administrativo"><i class="fas fa-lock"></i> Admin</button>
     </div>
 </header>
@@ -2532,6 +2533,12 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
     function abrirModalCadastroUsuario(){fecharModalAuth();document.getElementById('userRegisterModal').style.display='flex';}
     function fecharModalAuth(){document.getElementById('userLoginModal').style.display='none';document.getElementById('userRegisterModal').style.display='none';}
     function fecharDashboardPlataforma(){document.getElementById('platformDashboardModal').style.display='none';}
+    function atualizarBotoesConta(){
+        const sair=document.getElementById('headerLogoutButton');
+        const dashboard=document.getElementById('headerAccountButton');
+        if(sair) sair.style.display=currentUser?'inline-flex':'none';
+        if(dashboard) dashboard.style.display=currentUser?'inline-flex':'none';
+    }
 
     async function autenticarUsuario(){
         const login=document.getElementById('userLoginIdentifier').value.trim();const password=document.getElementById('userLoginPassword').value;
@@ -2544,7 +2551,8 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
         catch(e){showToast(e.message||'Não foi possível criar a conta.','error');}
     }
     async function aposAutenticacao(entrarNaPlataforma = false){
-        if(!currentUser)return;
+        if(!currentUser){atualizarBotoesConta();return;}
+        atualizarBotoesConta();
         if(currentUser.role==='admin'){
             adminAutenticado=true;
             await atualizarDashboard();
@@ -2581,11 +2589,17 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
     async function sairDaConta(){
         try{await apiRequest('/api/auth/logout',{method:'POST'});}catch(_){}
         currentUser=null;adminAutenticado=false;
+        atualizarBotoesConta();
         fecharDashboardPlataforma();
+        fecharModalAuth();
+        const login=document.getElementById('userLoginIdentifier');
+        const senha=document.getElementById('userLoginPassword');
+        if(login)login.value='';
+        if(senha)senha.value='';
         document.getElementById('adminModal').style.display='none';
         document.getElementById('landing-page').style.display='flex';
         document.getElementById('landing-page').classList.remove('landing-hidden');
-        showToast('Sessão encerrada.','info');
+        showToast('Sessão encerrada. Faça login novamente para acessar a plataforma.','info');
     }
     async function abrirPainelConta(){
         if(!currentUser){abrirModalLoginUsuario();showToast('Faça login para visualizar o dashboard da plataforma.','info');return;}
@@ -2593,8 +2607,8 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
         await atualizarDashboard();
     }
     async function verificarSessao(){
-        try{const r=await apiRequest('/api/auth/me');if(r.authenticated){currentUser={...r.user,role:r.role};if(r.role==='admin')adminAutenticado=true;await atualizarDashboard();}}
-        catch(e){console.warn('Sessão não recuperada:',e);}
+        try{const r=await apiRequest('/api/auth/me');if(r.authenticated){currentUser={...r.user,role:r.role};if(r.role==='admin')adminAutenticado=true;atualizarBotoesConta();await atualizarDashboard();}else{currentUser=null;atualizarBotoesConta();}}
+        catch(e){console.warn('Sessão não recuperada:',e);atualizarBotoesConta();}
     }
 
     function abrirModalLoginAdmin() {
