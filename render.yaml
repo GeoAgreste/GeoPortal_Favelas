@@ -1,0 +1,32 @@
+services:
+  - type: web
+    name: commap-tec
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app --workers 1 --threads 4 --timeout 120
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: KEEP_ALIVE_DB_ENABLED
+        value: "true"
+      - key: KEEP_ALIVE_DB_INTERVAL
+        value: "250"
+      - key: KEEP_ALIVE_ENABLED
+        value: "true"
+      - key: KEEP_ALIVE_INTERVAL
+        value: "450"
+      - key: KEEP_ALIVE_TIMEOUT
+        value: "15"
+      - key: DATABASE_URL
+        sync: false
+      - key: SECRET_KEY
+        generateValue: true
+      - key: ADMIN_USERNAME
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: KEEP_ALIVE_URL
+        sync: false

@@ -1,0 +1,1922 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ComMap-TEC | GeoPortal de Favelas</title>
+
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+<style>
+    /* ==========================================================================
+       1. VARIÁVEIS DE TEMA E RESET GLOBAL (PADRÃO ENTERPRISE GIS)
+       ========================================================================== */
+    :root {
+        --color-primary: #0F172A; /* Slate 900 */
+        --color-secondary: #F59E0B; /* Laranja ComMap */
+        --color-secondary-hover: #D97706;
+        --color-accent: #EAB308; /* Amarelo */
+        --color-bg-app: #F1F5F9; /* Slate 100 */
+        --color-surface: #FFFFFF;
+        --color-text-main: #334155;
+        --color-text-light: #64748B;
+        --color-border: #E2E8F0;
+        --color-danger: #EF4444;
+        --color-success: #10B981;
+        
+        /* Cores de Formatos Cartográficos */
+        --fmt-shp: #10B981; 
+        --fmt-wms: #8B5CF6; 
+        --fmt-geo: #F59E0B; 
+        --fmt-csv: #0EA5E9; 
+        --fmt-raster: #EC4899;
+        
+        --shadow-sm: 0 1px 3px rgba(0,0,0,0.1);
+        --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.1);
+        --shadow-lg: 0 10px 25px -5px rgba(0,0,0,0.15);
+        --radius: 8px;
+    }
+
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    }
+    
+    html, body {
+        height: 100%;
+        width: 100%;
+        overflow: hidden;
+        background-color: var(--color-bg-app);
+    }
+
+    /* ==========================================================================
+       SCROLLBARS PROFISSIONAIS PARA TODA A APLICAÇÃO
+       ========================================================================== */
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-track { background: var(--color-bg-app); border-left: 1px solid var(--color-border); }
+    ::-webkit-scrollbar-thumb { background: #94A3B8; border-radius: 5px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--color-secondary); }
+
+    /* ==========================================================================
+       0. LANDING PAGE (PÁGINA DE CHAMADA COMMAP)
+       ========================================================================== */
+    #landing-page {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 100vh;
+        background-color: var(--color-bg-app);
+        z-index: 99999;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        transition: opacity 0.6s ease, visibility 0.6s ease;
+    }
+    
+    .landing-hidden {
+        opacity: 0;
+        visibility: hidden;
+    }
+
+    .landing-header {
+        background-color: var(--color-primary);
+        padding: 1.0rem 5% 1.0rem;
+        height: auto;
+        display: flex;
+        align-items: center;
+        justify-content: space-between; /* Modificado para espaçar a logo e o botão */
+        flex-wrap: wrap; /* Permite quebrar linha em telas muito pequenas */
+        gap: 15px;
+        border-bottom: 4px solid var(--color-secondary);
+        box-shadow: var(--shadow-md);
+    }
+
+    .landing-brand-group {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+    }
+
+    .landing-logo {
+        height: 70px;
+        border-radius: 50%;
+        border: 2px solid var(--color-secondary);
+        background: #fff;
+        object-fit: contain;
+    }
+
+    .landing-brand-text {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .landing-brand-text h1 {
+        color: white;
+        font-size: 1.4rem;
+        letter-spacing: 0.5px;
+        font-weight: 700;
+    }
+
+    .landing-brand-text span {
+        color: #CBD5E1;
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        font-weight: 600;
+        letter-spacing: 1px;
+    }
+
+    .landing-content {
+        display: grid;
+        grid-template-columns: minmax(0, 1.02fr) minmax(0, 0.98fr);
+        padding: 1.5rem 5% 1.25rem;
+        gap: 2.5rem;
+        max-width: 1400px;
+        width: 100%;
+        margin: 0 auto;
+        align-items: center;
+        flex: 1;
+        min-height: 0;
+    }
+
+    .landing-text {
+        flex: 1;
+        min-width: 350px;
+    }
+
+    .landing-text h2 {
+        font-size: 2rem;
+        color: var(--color-primary);
+        margin-bottom: 0.9rem;
+        line-height: 1.15;
+    }
+
+    .landing-text h2 span {
+        color: var(--color-secondary);
+    }
+
+    .landing-text p {
+        font-size: 0.94rem;
+        color: var(--color-text-main);
+        margin-bottom: 0.9rem;
+        line-height: 1.48;
+        text-align: justify;
+    }
+
+    .landing-text .highlight-box {
+        background-color: #FFFBEB;
+        border-left: 4px solid var(--color-secondary);
+        padding: 0.95rem 1.05rem;
+        border-radius: 0 8px 8px 0;
+        margin-bottom: 0;
+        font-size: 0.88rem;
+        line-height: 1.42;
+    }
+
+    .landing-btn {
+        background-color: var(--color-secondary);
+        color: white;
+        padding: 13px 25px;
+        font-size: 1.02rem;
+        font-weight: 700;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        transition: all 0.3s;
+        box-shadow: var(--shadow-lg);
+        text-transform: uppercase;
+        letter-spacing: 1px;
+    }
+
+    .landing-btn:hover {
+        background-color: var(--color-secondary-hover);
+        transform: translateY(-3px);
+        box-shadow: 0 15px 30px -5px rgba(245, 158, 11, 0.4);
+    }
+
+    .landing-visual {
+        min-width: 0;
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        gap: 1rem;
+        position: relative;
+    }
+
+    .landing-mockup {
+        width: 100%;
+        max-width: 650px;
+        border-radius: 12px;
+        box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+        border: 5px solid var(--color-primary);
+        background-color: #E2E8F0;
+        position: relative;
+        overflow: hidden;
+        aspect-ratio: 16/9;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        flex-direction: column;
+        color: var(--color-text-light);
+    }
+    
+    .landing-mockup img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        position: absolute;
+        top: 0;
+        left: 0;
+        z-index: 2;
+    }
+
+    .mockup-placeholder {
+        text-align: center;
+        padding: 20px;
+        z-index: 1;
+    }
+    .mockup-placeholder i {
+        font-size: 3rem;
+        margin-bottom: 15px;
+        color: #94A3B8;
+    }
+
+    /* ==========================================================================
+       2. HEADER COMPACTO E FUNCIONAL (BRANDING COMMAP)
+       ========================================================================== */
+    header {
+        background-color: var(--color-primary);
+        color: white;
+        padding: 0 1.5rem;
+        height: 95px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        box-shadow: var(--shadow-md);
+        border-bottom: 3px solid var(--color-secondary);
+        z-index: 2000;
+        position: relative;
+    }
+
+    .header-left {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+    }
+
+    .header-brand {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+    }
+
+    .header-brand h1 { font-size: 1.3rem; font-weight: 700; letter-spacing: 0.5px; }
+    .header-brand span { font-size: 0.72rem; color: #CBD5E1; text-transform: uppercase; font-weight: 600; letter-spacing: 1px; }
+
+    .search-container {
+        display: flex;
+        align-items: center;
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 30px;
+        padding: 6px 18px;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        width: 320px;
+        transition: all 0.3s ease;
+    }
+    
+    .search-container:focus-within {
+        background: rgba(255, 255, 255, 0.15);
+        border-color: var(--color-secondary);
+        box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.2);
+    }
+
+    .search-container input {
+        background: transparent;
+        border: none;
+        color: white;
+        padding: 6px;
+        width: 100%;
+        outline: none;
+        font-size: 0.9rem;
+    }
+    
+    .search-container input::placeholder { color: rgba(255, 255, 255, 0.6); }
+
+    .search-container button {
+        background: transparent;
+        border: none;
+        color: white;
+        cursor: pointer;
+        padding: 6px;
+        font-size: 1.1rem;
+        transition: color 0.2s;
+    }
+    
+    .search-container button:hover { color: var(--color-secondary); }
+
+    /* BOTÃO NOVO: SAIBA MAIS SOBRE O COMMAP */
+    .btn-saiba-mais {
+        background-color: var(--color-secondary);
+        color: white;
+        text-decoration: none;
+        padding: 8px 16px;
+        border-radius: 20px;
+        font-size: 0.85rem;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        transition: all 0.3s ease;
+        white-space: nowrap;
+        box-shadow: var(--shadow-sm);
+    }
+    .btn-saiba-mais:hover {
+        background-color: var(--color-secondary-hover);
+        transform: translateY(-2px);
+        box-shadow: var(--shadow-md);
+    }
+
+    .header-right {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+    }
+
+    .header-logo {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        font-size: 1.3rem;
+        font-weight: 900;
+        color: var(--color-surface);
+    }
+    .header-logo img {
+        height: 48px;
+        border-radius: 50%;
+        border: 2px solid var(--color-secondary);
+        background-color: white;
+    }
+
+    /* BOTÃO CADEADO ADMIN DIREITO */
+    .btn-admin-header {
+        background: rgba(255, 255, 255, 0.1);
+        color: white;
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        padding: 9px 16px;
+        border-radius: 8px;
+        font-size: 0.88rem;
+        font-weight: 700;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        transition: all 0.3s ease;
+    }
+    .btn-admin-header:hover {
+        background: var(--color-secondary);
+        border-color: var(--color-secondary);
+        color: var(--color-primary);
+        box-shadow: 0 4px 12px rgba(245, 158, 11, 0.3);
+    }
+
+    /* ==========================================================================
+       3. ESTRUTURA PRINCIPAL E MAPA
+       ========================================================================== */
+    .app-container {
+        display: flex;
+        height: calc(100vh - 95px);
+        width: 100%;
+        position: relative;
+    }
+
+    #map-container {
+        flex-grow: 1;
+        height: 100%;
+        position: relative;
+        z-index: 1;
+    }
+    #map { height: 100%; width: 100%; }
+
+    .coord-tracker {
+        background: rgba(15, 23, 42, 0.75);
+        color: white;
+        padding: 8px 16px;
+        border-radius: 6px;
+        font-family: monospace;
+        font-size: 0.9rem;
+        backdrop-filter: blur(8px);
+        border: 1px solid rgba(255,255,255,0.1);
+        box-shadow: var(--shadow-sm);
+        margin-bottom: 20px;
+        margin-right: 20px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .side-panel {
+        width: 460px;
+        max-width: min(460px, 42vw);
+        background-color: var(--color-bg-app);
+        box-shadow: -8px 0 24px rgba(0,0,0,0.16);
+        z-index: 1500;
+        display: flex;
+        flex-direction: column;
+        position: absolute;
+        right: -480px;
+        top: 0;
+        bottom: 0;
+        transition: right 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+        border-left: 1px solid var(--color-border);
+    }
+    .side-panel.open { right: 0; }
+
+    .panel-header {
+        padding: 1rem 1.15rem;
+        background-color: var(--color-surface);
+        border-bottom: 1px solid var(--color-border);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        box-shadow: var(--shadow-sm);
+        z-index: 10;
+        flex-shrink: 0;
+    }
+
+    .panel-title-group h2 { color: var(--color-primary); font-size: 1.15rem; display: flex; align-items: center; gap: 9px; line-height: 1.2; }
+    .panel-title-group p { font-size: 0.78rem; color: var(--color-text-light); margin-top: 4px; font-weight: 500; }
+
+    .btn-close {
+        background: none;
+        border: none;
+        font-size: 1.45rem;
+        color: var(--color-text-light);
+        cursor: pointer;
+        padding: 7px;
+        border-radius: 50%;
+        transition: 0.2s;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .btn-close:hover { background-color: #F1F5F9; color: var(--color-danger); }
+
+    .panel-stats {
+        display: flex;
+        gap: 10px;
+        padding: 0.7rem 1.15rem;
+        background: var(--color-primary);
+        color: white;
+        flex-shrink: 0;
+    }
+    .stat-box {
+        flex: 1;
+        background: rgba(255,255,255,0.1);
+        padding: 8px 10px;
+        border-radius: 6px;
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        border: 1px solid rgba(255,255,255,0.05);
+    }
+    .stat-box i { font-size: 1.25rem; color: var(--color-secondary); }
+    .stat-box div { display: flex; flex-direction: column; }
+    .stat-value { font-size: 1rem; font-weight: 800; }
+    .stat-label { font-size: 0.66rem; text-transform: uppercase; color: #CBD5E1; letter-spacing: 0.4px; }
+
+    .panel-search-bar {
+        padding: 0.75rem 1.15rem;
+        background: var(--color-surface);
+        border-bottom: 1px solid var(--color-border);
+        flex-shrink: 0;
+    }
+    .panel-search-input {
+        width: 100%;
+        padding: 10px 12px 10px 36px;
+        border: 2px solid var(--color-border);
+        border-radius: 7px;
+        font-size: 0.82rem;
+        transition: 0.3s;
+        background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="%2364748B" viewBox="0 0 16 16"><path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z"/></svg>') no-repeat 15px center;
+    }
+    .panel-search-input:focus { border-color: var(--color-secondary); outline: none; box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.2); }
+
+    .panel-content { 
+        padding: 1rem 1.15rem;
+        overflow-y: auto !important;
+        overflow-x: hidden;
+        flex: 1 1 auto;
+        display: flex; 
+        flex-direction: column; 
+        gap: 0.7rem; 
+    }
+
+    /* ==========================================================================
+       4. ACCORDION E ELEMENTOS DE INTERFAZ
+       ========================================================================== */
+    .accordion-item {
+        background: var(--color-surface);
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow-sm);
+        overflow: hidden;
+        transition: all 0.3s ease;
+        flex-shrink: 0;
+    }
+    .accordion-item.active {
+        border-color: var(--color-secondary);
+        box-shadow: 0 0 0 2px rgba(245,158,11,0.2);
+    }
+
+    .accordion-header {
+        background: var(--color-surface);
+        padding: 0.8rem 0.9rem;
+        cursor: pointer;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        transition: background-color 0.2s;
+        user-select: none;
+    }
+    .accordion-header:hover { background: #F8FAFC; }
+    
+    .acc-title-area { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .acc-icon { 
+        background: #FFFBEB; color: var(--color-secondary); 
+        width: 36px; height: 36px; border-radius: 7px; 
+        display: flex; justify-content: center; align-items: center; font-size: 1rem; flex-shrink: 0;
+    }
+    .acc-text { min-width: 0; }
+    .acc-text h3 { font-size: 0.9rem; color: var(--color-primary); margin-bottom: 3px; line-height: 1.25; }
+    .acc-text span { font-size: 0.68rem; color: var(--color-text-light); font-weight: 600; display: flex; align-items: center; gap: 4px; line-height: 1.25; }
+
+    .acc-meta { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .layer-count { background: #F1F5F9; color: var(--color-text-main); font-weight: 700; font-size: 0.66rem; padding: 3px 7px; border-radius: 10px; white-space: nowrap; }
+    .acc-arrow { color: var(--color-text-light); transition: transform 0.3s ease; font-size: 0.9rem; }
+    
+    .accordion-item.active .accordion-header { background: #F8FAFC; border-bottom: 1px solid var(--color-border); }
+    .accordion-item.active .acc-arrow { transform: rotate(180deg); color: var(--color-secondary); }
+
+    .accordion-body {
+        max-height: 0;
+        overflow: hidden;
+        transition: max-height 0.4s ease-out;
+        background: var(--color-surface);
+    }
+    
+    .table-container { padding: 1rem; overflow-x: auto; overflow-y: hidden; }
+
+    .modern-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; table-layout: auto; }
+    .modern-table th, .modern-table td { padding: 1rem; border-bottom: 1px solid var(--color-border); text-align: left; vertical-align: middle; word-break: break-word; }
+    .modern-table th { background-color: #F8FAFC; font-weight: 700; color: var(--color-text-light); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.5px; }
+    .modern-table tr { transition: background 0.2s; }
+    .modern-table tr:hover { background-color: #F8FAFC; }
+    .modern-table tr:last-child td { border-bottom: none; }
+
+    .layer-name { font-weight: 600; color: var(--color-primary); display: flex; align-items: center; gap: 10px; }
+    .layer-icon { color: var(--color-text-light); width: 20px; text-align: center; }
+
+    .badge { display: inline-block; padding: 5px 10px; border-radius: 6px; font-size: 0.75rem; font-weight: 700; color: white; text-align: center; letter-spacing: 0.5px; box-shadow: var(--shadow-sm); white-space: normal; }
+    .badge-shp { background-color: var(--fmt-shp); }
+    .badge-wms { background-color: var(--fmt-wms); box-shadow: 0 0 8px rgba(139, 92, 246, 0.4); }
+    .badge-geo { background-color: var(--fmt-geo); }
+    .badge-csv { background-color: var(--fmt-csv); }
+    .badge-raster { background-color: var(--fmt-raster); }
+    .badge-default { background-color: var(--color-text-light); }
+
+    .layer-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+    
+    .btn-action { 
+        display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; 
+        background-color: var(--color-primary); color: white; text-decoration: none; 
+        font-size: 0.85rem; font-weight: 600; border-radius: 6px; transition: all 0.2s; border: none; cursor: pointer;
+    }
+    .btn-action:hover { background-color: var(--color-secondary); transform: translateY(-1px); box-shadow: var(--shadow-md); }
+    
+    .btn-icon {
+        background-color: #F1F5F9; color: var(--color-text-main); padding: 8px 12px;
+        border-radius: 6px; border: 1px solid var(--color-border); cursor: pointer; transition: 0.2s; font-size: 0.9rem;
+    }
+    .btn-icon:hover { background-color: #E2E8F0; color: var(--color-secondary); border-color: #CBD5E1; }
+
+    .no-data-msg { text-align: center; padding: 4rem 2rem; color: var(--color-text-light); display: flex; flex-direction: column; align-items: center; }
+    .no-data-msg i { font-size: 4rem; margin-bottom: 1.5rem; color: #CBD5E1; }
+    .no-data-msg h3 { font-size: 1.3rem; color: var(--color-primary); margin-bottom: 8px;}
+
+    /* ==========================================================================
+       5. CONTROLES DO MAPA E TOAST NOTIFICATIONS
+       ========================================================================== */
+    .map-overlay-info {
+        position: absolute; top: 20px; left: 50%; transform: translateX(-50%);
+        background: rgba(15, 23, 42, 0.85); color: white; padding: 12px 28px;
+        border-radius: 30px; font-size: 1rem; font-weight: 600; z-index: 1000;
+        backdrop-filter: blur(8px); box-shadow: var(--shadow-md); display: flex; align-items: center; gap: 12px; pointer-events: none;
+        border: 1px solid rgba(255,255,255,0.1);
+        transition: all 0.3s ease;
+    }
+
+    .btn-contribuir-flutuante {
+        position: absolute; top: 480px; right: 20px; 
+        background: var(--color-secondary); color: white;
+        padding: 12px 20px; border-radius: 30px;
+        font-weight: 700; font-size: 0.95rem; cursor: pointer; 
+        z-index: 1000; transition: all 0.3s;
+        box-shadow: var(--shadow-lg); border: 2px solid var(--color-surface);
+        display: flex; align-items: center; gap: 8px;
+    }
+    .btn-contribuir-flutuante:hover {
+        background: var(--color-secondary-hover);
+        transform: translateY(-2px);
+    }
+    .btn-contribuir-flutuante.active-mode {
+        background: var(--color-danger);
+        animation: pulseDanger 1.5s infinite;
+    }
+
+    @keyframes pulseDanger {
+        0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+        70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+        100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+    }
+
+    .custom-tag-marker {
+        color: var(--color-danger);
+        font-size: 32px;
+        text-shadow: 2px 2px 5px rgba(0,0,0,0.5);
+        display: flex;
+        justify-content: center;
+        align-items: flex-end;
+    }
+
+    .toast-container { position: fixed; bottom: 30px; right: 30px; z-index: 999999; display: flex; flex-direction: column; gap: 12px; }
+    .toast {
+        background: var(--color-primary); color: white; padding: 16px 24px; border-radius: 8px;
+        box-shadow: 0 10px 25px rgba(0,0,0,0.2); display: flex; align-items: center; gap: 15px; font-weight: 600; font-size: 0.95rem;
+        animation: slideInRight 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards; border-left: 5px solid var(--color-secondary); min-width: 300px;
+    }
+    .toast.success { border-left-color: var(--color-success); }
+    .toast.error { border-left-color: var(--color-danger); }
+    .toast.info { border-left-color: var(--color-secondary); }
+    .toast i { font-size: 1.4rem; }
+    @keyframes slideInRight { from { opacity: 0; transform: translateX(50px); } to { opacity: 1; transform: translateX(0); } }
+    @keyframes fadeOut { from { opacity: 1; } to { opacity: 0; } }
+
+    /* ==========================================================================
+       6. MODAIS (LOGIN, ADMIN E CONTRIBUIÇÃO DE USUÁRIO)
+       ========================================================================== */
+    .modal-overlay {
+        display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
+        background: rgba(15, 23, 42, 0.8); z-index: 3000; justify-content: center; align-items: center; backdrop-filter: blur(5px);
+    }
+    
+    .modal-content {
+        background: var(--color-surface); width: 1100px; max-width: 95%; height: 85vh; 
+        border-radius: var(--radius); box-shadow: var(--shadow-lg); display: flex; flex-direction: column; overflow: hidden;
+    }
+
+    .modal-content.user-modal {
+        width: 600px; height: auto; max-height: 90vh;
+    }
+
+    .modal-header {
+        background: var(--color-primary); color: white; padding: 1.5rem 2rem; display: flex; justify-content: space-between; align-items: center; border-bottom: 4px solid var(--color-secondary);
+    }
+    .modal-header.user-header { border-bottom: 4px solid var(--color-danger); }
+    
+    .modal-header h2 { font-size: 1.4rem; display: flex; align-items: center; gap: 12px; }
+    
+    .admin-sync-bar {
+        background: #F8FAFC; padding: 1rem 2rem; border-bottom: 1px solid var(--color-border);
+        display: flex; justify-content: space-between; align-items: center;
+    }
+    .sync-status { font-weight: 600; color: var(--color-text-main); display: flex; align-items: center; gap: 8px; }
+    .btn-sync {
+        background: var(--color-primary); color: white; border: none; padding: 10px 20px;
+        border-radius: 6px; font-weight: 600; cursor: pointer; transition: 0.2s; display: flex; align-items: center; gap: 8px;
+    }
+    .btn-sync:hover { background: var(--color-secondary); color: var(--color-primary); }
+
+    .modal-body { padding: 2rem; overflow-y: auto; display: flex; gap: 3rem; flex-grow: 1; }
+    .modal-body.user-body { flex-direction: column; gap: 1.5rem; }
+    
+    .admin-form { flex: 1; display: flex; flex-direction: column; gap: 1.2rem; border-right: 1px solid var(--color-border); padding-right: 2rem; }
+    .admin-list { flex: 1; display: flex; flex-direction: column; gap: 1rem; }
+    
+    .form-group { display: flex; flex-direction: column; gap: 8px; }
+    .form-group label { font-size: 0.95rem; font-weight: 700; color: var(--color-text-main); }
+    .form-group input, .form-group textarea, .form-group select { padding: 12px; border: 2px solid var(--color-border); border-radius: 6px; font-size: 1rem; outline: none; transition: 0.2s; font-family: inherit;}
+    .form-group input:focus, .form-group textarea:focus, .form-group select:focus { border-color: var(--color-secondary); box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.2); }
+    .form-group input:disabled { background-color: #F1F5F9; color: var(--color-text-light); cursor: not-allowed; }
+    
+    .btn-submit { background: var(--color-secondary); color: white; border: none; padding: 14px; border-radius: 6px; font-weight: 700; cursor: pointer; transition: 0.2s; font-size: 1.05rem; margin-top: 10px; display: flex; justify-content: center; align-items: center; gap: 8px; width: 100%;}
+    .btn-submit:hover { background: var(--color-secondary-hover); }
+    .btn-submit.btn-edit-mode { background: var(--color-success); }
+    
+    .admin-item { background: #F8FAFC; border: 1px solid var(--color-border); padding: 1.2rem; border-radius: 8px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; transition: 0.2s; }
+    .admin-item:hover { border-color: #CBD5E1; box-shadow: var(--shadow-sm); }
+    .admin-item-info h4 { font-size: 1.1rem; color: var(--color-primary); margin-bottom: 6px; }
+    .admin-item-info p { font-size: 0.85rem; color: var(--color-text-light); font-weight: 500; }
+    
+    .admin-item-actions { display: flex; gap: 8px; }
+    .btn-edit { background: white; color: var(--color-secondary); border: 2px solid var(--color-secondary); padding: 8px 12px; border-radius: 6px; font-weight: 600; cursor: pointer; transition: 0.2s; display: flex; align-items: center; gap: 6px; }
+    .btn-edit:hover { background: var(--color-secondary); color: white; }
+    .btn-delete { background: white; color: var(--color-danger); border: 2px solid var(--color-danger); padding: 8px 12px; border-radius: 6px; font-weight: 600; cursor: pointer; transition: 0.2s; display: flex; align-items: center; gap: 6px; }
+    .btn-delete:hover { background: var(--color-danger); color: white; }
+
+.estado-floating-toolbar{
+    position:absolute;left:22px;bottom:22px;z-index:1200;
+    background:rgba(255,255,255,.96);border:1px solid var(--color-border);
+    border-radius:14px;box-shadow:var(--shadow-lg);padding:10px;display:flex;
+    flex-wrap:wrap;gap:6px;max-width:min(760px,calc(100vw - 44px));
+    backdrop-filter:blur(12px);
+}
+.estado-floating-toolbar .estado-label{font-size:.68rem;font-weight:800;color:var(--color-text-light);
+padding:7px 8px;text-transform:uppercase;letter-spacing:.4px;}
+.estado-chip{border:1px solid var(--color-border);background:#fff;color:var(--color-primary);
+padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointer;transition:.2s;}
+.estado-chip:hover,.estado-chip.active{background:var(--color-secondary);color:#fff;border-color:var(--color-secondary);}
+
+@media(max-width:800px){
+ .side-panel{width:calc(100vw - 20px);max-width:none;top:10px;bottom:10px;right:-110vw;}
+ .side-panel.open{right:10px;}
+ .modern-table th:nth-child(1),.modern-table td:nth-child(1){width:40%;}
+ .modern-table th:nth-child(2),.modern-table td:nth-child(2){width:30%;}
+ .modern-table th:nth-child(3),.modern-table td:nth-child(3){width:30%;}
+ .btn-action{font-size:0;padding:7px 8px;}.btn-action i{font-size:.78rem;}
+ .modal-body { flex-direction: column; }
+ .admin-form { border-right: none; border-bottom: 1px solid var(--color-border); padding-right: 0; padding-bottom: 2rem;}
+ #landing-page { overflow-y: auto; }
+ .landing-content {
+     grid-template-columns: 1fr;
+     padding: 1.5rem 5%;
+     gap: 1.5rem;
+     overflow-y: auto;
+ }
+ .landing-text h2 { font-size: 1.8rem; }
+ .landing-visual { align-items: center; }
+ .landing-btn { align-self: center; }
+ .search-container { width: 180px; }
+ .btn-saiba-mais { font-size: 0.75rem; padding: 6px 10px; }
+}
+</style>
+
+</head>
+<body>
+
+<!-- ==========================================================================
+     PÁGINA DE CHAMADA (LANDING PAGE - SOBREPÕE O MAPA INICIALMENTE)
+     ========================================================================== -->
+<div id="landing-page">
+    <header class="landing-header">
+        <div class="landing-brand-group">
+            <img src="/static/1_logo_color_ComMap.png" alt="ComMap-TEC Logo" class="landing-logo" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'70\' height=\'70\' fill=\'%23F59E0B\' viewBox=\'0 0 16 16\'><path d=\'M8 16s6-5.686 6-10A6 6 0 0 0 2 6c0 4.314 6 10 6 10zm0-7a3 3 0 1 1 0-6 3 3 0 0 1 0 6z\'/></svg>'">
+            <div class="landing-brand-text">
+                <h1>GeoPortal de Dados de Favela</h1>
+                <span>ComMap-TEC</span>
+            </div>
+        </div>
+        
+        <!-- BOTÃO SUPERIOR COMMAP (MOVIDO PARA A TELA INICIAL) -->
+        <a href="https://gpgeo.ufba.br/commap/" target="_blank" class="btn-saiba-mais" title="Visitar o site do ComMap">
+            <i class="fas fa-external-link-alt"></i> Saiba mais sobre o ComMap
+        </a>
+    </header>
+    
+    <main class="landing-content">
+        <div class="landing-text">
+         <h2>Acesse e Construa Dados Geoespaciais de Favelas do Brasil <span>de Forma Colaborativa</span></h2>
+            
+<p>O <strong>ComMap</strong> constitui um ecossistema de pesquisa e extensão voltado a explorar, disseminar e co-desenhar possibilidades de integração entre ferramentas e métodos de mapeamento comunitário. Mediante o emprego de recursos cartográficos abertos e inovadores, a iniciativa articula-se com (e para) usuários de territórios vulnerabilizados, promovendo a formação de atores locais na apropriação prática, técnica e crítica das geotecnologias.</p>
+            
+<div class="highlight-box">
+    <strong>Por que este ambiente existe?</strong><br><br>
+    Dados institucionais tradicionais costumam ser estáticos e muitas vezes não capturam a dinâmica real dos territórios. Precisamos de uma plataforma que una bases mapeadas a um ambiente de inserção colaborativa por três motivos centrais:
+    <br><br>
+    • <strong>Dinamicidade e Atualização:</strong> As comunidades mudam rápido; a inserção direta preenche lacunas que os órgãos oficiais demoram a atualizar.<br>
+    • <strong>Protagonismo Local:</strong> A própria comunidade produz e gere seus dados, garantindo soberania sobre as informações do seu espaço.<br>
+    • <strong>Complementaridade:</strong> Une o conhecimento técnico institucional ao saber cotidiano de quem vive e constrói o território.
+</div>
+        </div>
+        
+        <div class="landing-visual">
+            <div class="landing-mockup" title="Print do Ambiente ComMap">
+                <div class="mockup-placeholder">
+                    <i class="fas fa-camera"></i>
+                    <h3>Local para o Print do Sistema</h3>
+                    <p style="font-size: 0.9rem;">Insira aqui a captura de tela do GeoPortal em funcionamento.</p>
+                </div>
+                
+                <img src="/static/fundo.png" alt="Print do Ambiente">
+            </div>
+            
+            <button class="landing-btn" onclick="entrarNoApp()">
+                <i class="fas fa-map-marked-alt"></i> Acessar o GeoPortal
+            </button>
+        </div>
+    </main>
+</div>
+
+<!-- ==========================================================================
+     APLICAÇÃO PRINCIPAL (HEADER COM CADEADO RESTRIÇÃO)
+     ========================================================================== -->
+<header>
+    <div class="header-left">
+        <div class="header-brand">
+            <h1>GeoPortal de Favelas</h1>
+            <span>Produzido pela trilha formativa ComMap-TEC</span>
+        </div>
+        
+        <div class="search-container">
+            <input type="text" id="inputBusca" placeholder="Buscar dado, base, instituição ou formato globalmente..." onkeyup="verificarEnterGlobal(event)">
+            <button onclick="realizarBuscaGlobal()"><i class="fas fa-search"></i></button>
+        </div>
+    </div>
+
+    <div class="header-right">
+        <div class="header-logo">
+            <img src="/static/1_logo_color_ComMap.png" alt="ComMap-TEC Logo" class="logo-img" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'50\' height=\'50\' fill=\'%23F59E0B\' viewBox=\'0 0 16 16\'><path d=\'M8 16s6-5.686 6-10A6 6 0 0 0 2 6c0 4.314 6 10 6 10zm0-7a3 3 0 1 1 0-6 3 3 0 0 1 0 6z\'/></svg>'">
+            ComMap-TEC
+        </div>
+
+        <!-- CADEADO DO LADO DIREITO (ACESSO RESTRITO ADMIN) -->
+        <button class="btn-admin-header" onclick="abrirModalLoginAdmin()" title="Acesso Restrito Admin (Gerenciar Dados)">
+            <i class="fas fa-lock"></i> Restrito
+        </button>
+    </div>
+</header>
+
+<div class="app-container">
+    <div id="map-container">
+        <div id="map"></div>
+        <div class="map-overlay-info" id="instrucao-mapa">
+            <i class="fas fa-satellite"></i> Selecione um Estado para carregar as matrizes de dados territoriais
+        </div>
+
+        <div class="btn-contribuir-flutuante" id="btnToggleEtiqueta" onclick="toggleModoEtiqueta()" title="Sugerir e cadastrar nova base no mapa">
+            <i class="fas fa-map-marker-alt"></i> Cadastrar um novo Dado
+        </div>
+    </div>
+
+<div class="estado-floating-toolbar" id="estado-toolbar">
+    <span class="estado-label"><i class="fas fa-map-marker-alt"></i> Estados:</span>
+</div>
+
+    <div class="side-panel" id="painel-dados">
+        <div class="panel-header">
+            <div class="panel-title-group">
+                <h2 id="estado-titulo"><i class="fas fa-map"></i> Resultados Territoriais</h2>
+                <p id="estado-subtitle">Bases disponíveis para a consulta</p>
+            </div>
+            <button class="btn-close" onclick="fecharPainel()" title="Fechar Painel"><i class="fas fa-times"></i></button>
+        </div>
+        
+        <div class="panel-stats">
+            <div class="stat-box">
+                <i class="fas fa-server"></i>
+                <div><span class="stat-value" id="stat-bases">0</span><span class="stat-label">Bases</span></div>
+            </div>
+            <div class="stat-box">
+                <i class="fas fa-layer-group"></i>
+                <div><span class="stat-value" id="stat-layers">0</span><span class="stat-label">Camadas</span></div>
+            </div>
+        </div>
+
+        <div class="panel-search-bar">
+            <input type="text" id="filtroPainel" class="panel-search-input" placeholder="Filtrar camadas (ex: SHP, WMS, Risco)..." onkeyup="filtrarCamadasPainel()">
+        </div>
+
+        <div class="panel-content accordion-container" id="lista-resultados">
+        </div>
+    </div>
+</div>
+
+<!-- ==========================================================================
+     MODAL 1: AUTENTICAÇÃO / LOGIN DO ADMINISTRADOR
+     ========================================================================== -->
+<div class="modal-overlay" id="loginModal">
+    <div class="modal-content user-modal" style="width: 420px;">
+        <div class="modal-header">
+            <h2><i class="fas fa-user-lock"></i> Acesso Restrito</h2>
+            <button class="btn-close" style="color: white; padding: 0;" onclick="fecharModalLoginAdmin()"><i class="fas fa-times"></i></button>
+        </div>
+        
+        <div class="modal-body user-body">
+            <p style="color: var(--color-text-light); font-size: 0.9rem;">
+                Insira as credenciais de administrador para editar ou excluir dados de usuários e do sistema.
+            </p>
+            
+            <div class="form-group">
+                <label>Login</label>
+                <input type="text" id="loginUser" placeholder="Digite o login (admin)">
+            </div>
+            
+            <div class="form-group">
+                <label>Senha</label>
+                <input type="password" id="loginPass" placeholder="Digite a senha (admin)" onkeyup="if(event.key==='Enter') autenticarAdmin()">
+            </div>
+            
+            <button class="btn-submit" onclick="autenticarAdmin()" style="margin-top: 10px;">
+                <i class="fas fa-sign-in-alt"></i> Entrar como Administrador
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- ==========================================================================
+     MODAL 2: PAINEL ADMINISTRADOR (GERENCIAR / EDITAR / EXCLUIR BASES)
+     ========================================================================== -->
+<div class="modal-overlay" id="adminModal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2><i class="fas fa-user-shield"></i> Painel Administrador | ComMap-TEC</h2>
+            <button class="btn-close" style="color: white; padding: 0;" onclick="fecharAdmin()"><i class="fas fa-times"></i></button>
+        </div>
+        
+        <div class="admin-sync-bar">
+            <div class="sync-status">
+                <i class="fas fa-check-circle" style="color: var(--color-success);"></i> Modo de Edição Ativo (Admin)
+            </div>
+            <button class="btn-sync" onclick="sincronizarBanco()"><i class="fas fa-cloud-upload-alt"></i> Sincronizar (Neon DB)</button>
+        </div>
+
+        <div class="modal-body">
+            <div class="admin-form">
+                <h3 id="formTitleAdmin" style="color: var(--color-primary); border-bottom: 2px solid var(--color-border); padding-bottom: 0.8rem;"><i class="fas fa-plus-circle"></i> Inserir / Editar Base</h3>
+                
+                <div class="form-group">
+                    <label>Instituição</label>
+                    <input type="text" id="cadInstituicao" placeholder="Ex: IBGE, Prefeitura, ONGs...">
+                </div>
+                <div class="form-group">
+                    <label>Nome da Base</label>
+                    <input type="text" id="cadNomeBase" placeholder="Ex: Censo 2022 - Favelas">
+                </div>
+                <div class="form-group">
+                    <label>Abrangência (Siglas separadas por vírgula)</label>
+                    <input type="text" id="cadAbrangencia" placeholder="Ex: BA, SP, BR">
+                </div>
+                <div class="form-group">
+                    <label>Camadas JSON</label>
+                    <textarea id="cadCamadas" rows="6" placeholder='[{"nome": "Vetor de Risco", "formato": "SHP", "link": "https://link.com"}]'></textarea>
+                </div>
+                
+                <div style="display: flex; gap: 10px; margin-top: 10px;">
+                    <button class="btn-submit" id="btnSalvarBase" onclick="salvarNovaBase()" style="flex: 1;"><i class="fas fa-save"></i> Gravar Base Cartográfica</button>
+                    <button class="btn-submit" id="btnCancelarEdicao" onclick="cancelarEdicao()" style="background-color: var(--color-text-light); display: none;"><i class="fas fa-times"></i> Cancelar</button>
+                </div>
+            </div>
+
+            <div class="admin-list">
+                <h3 style="color: var(--color-primary); border-bottom: 2px solid var(--color-border); padding-bottom: 0.8rem;"><i class="fas fa-list-ul"></i> Gerenciar Dados (Usuários e Código)</h3>
+                <div id="listaAdminBases" style="overflow-y: auto; max-height: 100%; padding-right: 10px;">
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ==========================================================================
+     MODAL 3: CONTRIBUIÇÃO DE USUÁRIO (ETIQUETA)
+     ========================================================================== -->
+<div class="modal-overlay" id="userModal">
+    <div class="modal-content user-modal">
+        <div class="modal-header user-header">
+            <h2><i class="fas fa-map-pin"></i> Cadastrar Nova Base (Etiqueta)</h2>
+            <button class="btn-close" style="color: white; padding: 0;" onclick="fecharModalUsuario()"><i class="fas fa-times"></i></button>
+        </div>
+        
+        <div class="modal-body user-body">
+            <p style="color: var(--color-text-light); font-size: 0.95rem;">
+                Contribua adicionando uma nova base de dados. Ela ficará atrelada ao Estado onde você clicou e disponível para outros usuários.
+            </p>
+            
+            <div class="form-group">
+                <label>Estado Selecionado</label>
+                <input type="hidden" id="userLat">
+                <input type="hidden" id="userLng">
+                <input type="hidden" id="userSigla">
+                <input type="text" id="userEstadoDisplay" disabled value="">
+            </div>
+
+            <div class="form-group">
+                <label>Organização / Instituição (Quem produziu o dado?)</label>
+                <input type="text" id="userInstituicao" placeholder="Ex: Defesa Civil, ONG Local, UFBA...">
+            </div>
+
+            <div class="form-group">
+                <label>Nome do Dado / Base</label>
+                <input type="text" id="userNomeBase" placeholder="Ex: Mapeamento de Risco Comunitário">
+            </div>
+            
+            <div class="form-group">
+                <label>Formato do Dado</label>
+                <select id="userFormato">
+                    <option value="SHP">Shapefile (SHP)</option>
+                    <option value="GeoJSON">GeoJSON</option>
+                    <option value="WMS">Serviço Web (WMS/WFS)</option>
+                    <option value="CSV">Tabela (CSV / XLS)</option>
+                    <option value="Raster">Imagem / Raster (TIF)</option>
+                    <option value="WebGIS">Dashboard / WebGIS</option>
+                    <option value="Outro">Outro Link Externo</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Link de Acesso (URL)</label>
+                <input type="url" id="userLink" placeholder="https://...">
+            </div>
+            
+            <button class="btn-submit" onclick="salvarEtiquetaUsuario()" style="background-color: var(--color-danger); margin-top: 20px;">
+                <i class="fas fa-paper-plane"></i> Publicar Ponto de Dado
+            </button>
+        </div>
+    </div>
+</div>
+
+<div id="toast-container" class="toast-container"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+    /**
+     * ==========================================================================
+     * LANDING PAGE FUNÇÃO
+     * ==========================================================================
+     */
+    function entrarNoApp() {
+        const landing = document.getElementById('landing-page');
+        landing.classList.add('landing-hidden');
+        
+        setTimeout(() => {
+            landing.style.display = 'none';
+            map.invalidateSize(); 
+        }, 600);
+    }
+
+    /**
+     * ==========================================================================
+     * 1. TOASTS E NOTIFICAÇÕES
+     * ==========================================================================
+     */
+    let modoAdicionarEtiqueta = false;
+
+    function showToast(message, type = 'info') {
+        const container = document.getElementById('toast-container');
+        const toast = document.createElement('div');
+        toast.className = `toast ${type}`;
+        
+        let icon = 'fa-info-circle';
+        if(type === 'success') icon = 'fa-check-circle';
+        else if(type === 'error') icon = 'fa-exclamation-circle';
+
+        toast.innerHTML = `<i class="fas ${icon}"></i> <span>${message}</span>`;
+        container.appendChild(toast);
+
+        setTimeout(() => {
+            toast.style.animation = 'fadeOut 0.4s ease forwards';
+            setTimeout(() => toast.remove(), 400);
+        }, 3500);
+    }
+
+    /**
+     * ==========================================================================
+     * 2. BANCO DE DADOS INICIAL DO SISTEMA (CÓDIGO)
+     * ==========================================================================
+     */
+    const dadosIniciais = [
+        { 
+            instituicao: "CEM / USP", 
+            nomeBase: "Base de Dados CEM - Favelas", 
+            abrangencia: ['SP'], 
+            camadas: [
+                { nome: "Zoneamento urbano", formato: "SHP", link: "https://centrodametropole.fflch.usp.br/pt-br" },
+                { nome: "Assentamentos Urbanos", formato: "SHP", link: "https://centrodametropole.fflch.usp.br/pt-br" },
+                { nome: "Loteamentos irregulares", formato: "SHP", link: "https://centrodametropole.fflch.usp.br/pt-br" },
+                { nome: "Infraestrutura irregulares", formato: "SHP", link: "https://centrodametropole.fflch.usp.br/pt-br" },
+                { nome: "Acessibilidade", formato: "SHP", link: "https://centrodametropole.fflch.usp.br/pt-br" },
+                { nome: "Risco territorial", formato: "SHP", link: "https://centrodametropole.fflch.usp.br/pt-br" },
+                { nome: "Limites Espaciais", formato: "SHP", link: "https://centrodametropole.fflch.usp.br/pt-br" }
+            ] 
+        },
+        { 
+            instituicao: "Prefeitura de São Paulo", 
+            nomeBase: "GeoSampa", 
+            abrangencia: ['SP'], 
+            camadas: [
+                { nome: "Assentamentos Urbanos (Precários)", formato: "WMS/WFS", link: "http://geosampa.prefeitura.sp.gov.br" },
+                { nome: "Limites Demarcados", formato: "SHP", link: "http://geosampa.prefeitura.sp.gov.br" },
+                { nome: "Renda (Censitário)", formato: "SHP", link: "http://geosampa.prefeitura.sp.gov.br" }
+            ] 
+        },
+        { 
+            instituicao: "Central Única das Favelas", 
+            nomeBase: "Metafavela/Cefavela", 
+            abrangencia: ['BR', 'SP', 'RJ', 'MG', 'CE', 'AL', 'PR', 'RS'], 
+            camadas: [
+                { nome: "Comércio Local", formato: "GeoJSON", link: "https://metafavela.pesquisa.ufabc.edu.br/" },
+                { nome: "Zoneamento urbano", formato: "GeoJSON", link: "https://metafavela.pesquisa.ufabc.edu.br/" },
+                { nome: "Assentamentos Urbanos", formato: "GeoJSON", link: "https://metafavela.pesquisa.ufabc.edu.br/" },
+                { nome: "Risco territorial e Inundação", formato: "SHP", link: "https://metafavela.pesquisa.ufabc.edu.br/" },
+                { nome: "Dados Intradomiciliares (Renda, Gênero, Raça)", formato: "CSV", link: "https://metafavela.pesquisa.ufabc.edu.br/" },
+                { nome: "Equipamentos (Escolas, UBS)", formato: "SHP", link: "https://metafavela.pesquisa.ufabc.edu.br/" }
+            ] 
+        },
+        { 
+            instituicao: "Ministério das Cidades", 
+            nomeBase: "Mapa das Periferias", 
+            abrangencia: ['BR'], 
+            camadas: [{ nome: "Periferias Urbanas Dashboard", formato: "WebGIS", link: "https://mapadasperiferias.cidades.gov.br/" }] 
+        },
+        { 
+            instituicao: "Instituto Pereira Passos", 
+            nomeBase: "Data.Rio (Comunidades RJ)", 
+            abrangencia: ['RJ'], 
+            camadas: [
+                { nome: "Limites SABREN", formato: "SHP", link: "https://www.data.rio/search?q=favela" },
+                { nome: "Intervenções Urbanísticas", formato: "XLS", link: "https://www.data.rio/search?q=favela" },
+                { nome: "Série histórica dos limites", formato: "GeoPortal", link: "https://datariov2.pcrj.hub.arcgis.com/" }
+            ] 
+        },
+        { 
+            instituicao: "Prefeitura de Belo Horizonte", 
+            nomeBase: "PBH Mapas - Vilas, Favelas e ZEIS", 
+            abrangencia: ['MG'], 
+            camadas: [{ nome: "Demarcação de ZEIS e Favelas", formato: "WMS", link: "https://mapas.pbh.gov.br/" }] 
+        },
+        { 
+            instituicao: "Prefeitura de Fortaleza", 
+            nomeBase: "Fortaleza em Mapas - Assentamentos", 
+            abrangencia: ['CE'], 
+            camadas: [{ nome: "Assentamentos Precários e Áreas de Risco", formato: "SHP", link: "https://mapas.fortaleza.ce.gov.br/" }] 
+        },
+        { 
+            instituicao: "INPE", 
+            nomeBase: "Brazil Data Cube - BDC Favelas", 
+            abrangencia: ['BR'], 
+            camadas: [
+                { nome: "Expansão Urbana (Série Temporal)", formato: "Raster", link: "https://data.inpe.br/bdc/" },
+                { nome: "Mapeamento de Cheias e Vulnerabilidade", formato: "WMS", link: "https://data.inpe.br/charter/" }
+            ] 
+        },
+        { 
+            instituicao: "Mendeley Data", 
+            nomeBase: "The State of Brazilian Favelas Dataset", 
+            abrangencia: ['BR'], 
+            camadas: [
+                { nome: "Assentamentos informais harmonizados", formato: "SHP", link: "https://data.mendeley.com/datasets/x959s4g493" },
+                { nome: "Indicadores Socioambientais", formato: "CSV", link: "https://data.mendeley.com/datasets/x959s4g493" }
+            ] 
+        },
+        { 
+            instituicao: "TETO Brasil", 
+            nomeBase: "Levantamentos Comunitários TETO", 
+            abrangencia: ['BR'], 
+            camadas: [{ nome: "Mapa de Violação de Direitos", formato: "GeoPortal", link: "https://br.techo.org/mapa-de-direitos/" }] 
+        },
+        { 
+            instituicao: "WorldPop", 
+            nomeBase: "WorldPop Brasil", 
+            abrangencia: ['BR'], 
+            camadas: [{ nome: "Densidade Populacional e Assentamentos", formato: "GeoTIFF", link: "https://www.worldpop.org/" }] 
+        },
+        { 
+            instituicao: "Observatório de Favelas", 
+            nomeBase: "Favela Dados", 
+            abrangencia: ['BR'], 
+            camadas: [{ nome: "Indicadores Sociais de Favelas", formato: "CSV/WebGIS", link: "https://www.favelas.org.br/favela-dados" }] 
+        },
+        { 
+            instituicao: "Geofabrik", 
+            nomeBase: "OpenStreetMap Brasil (OSM)", 
+            abrangencia: ['BR'], 
+            camadas: [
+                { nome: "Malha Urbana / Vias Irregulares", formato: "PBF/SHP", link: "https://download.geofabrik.de/south-america/brazil.html" },
+                { nome: "Edificações e Ocupações", formato: "SHP", link: "https://download.geofabrik.de/south-america/brazil.html" }
+            ] 
+        },
+        { 
+            instituicao: "MapBiomas", 
+            nomeBase: "Coleção Urbana", 
+            abrangencia: ['BR'], 
+            camadas: [{ nome: "Dinâmica Territorial Urbana (Uso do Solo)", formato: "GeoTIFF", link: "https://mapbiomas.org/" }] 
+        },
+        {
+            instituicao: "IBGE",
+            nomeBase: "Censo 2022 - Favelas e Comunidades Urbanas",
+            abrangencia: ['BR', 'SP', 'RJ', 'BA', 'PE', 'MG', 'CE', 'PR', 'RS', 'PA', 'AM', 'SC', 'ES', 'GO', 'PB', 'MA', 'MT', 'MS', 'DF', 'AL', 'PI', 'RN', 'SE', 'RO', 'TO', 'AC', 'AP', 'RR'],
+            camadas: [
+                { nome: "Setores Censitários de Favelas e Comunidades (2022)", formato: "SHP", link: "https://www.ibge.gov.br/geociencias/" },
+                { nome: "Faces de Logradouros em Aglomerados", formato: "SHP", link: "https://www.ibge.gov.br/geociencias/" },
+                { nome: "Dados Demográficos Preliminares Censo 2022", formato: "CSV", link: "https://www.ibge.gov.br/" }
+            ]
+        },
+        {
+            instituicao: "CONDER - Governo da Bahia",
+            nomeBase: "Sistema de Informação Geográfica Urbana (SIGURB)",
+            abrangencia: ['BA'],
+            camadas: [
+                { nome: "Poligonais de Assentamentos Precários e Favelas", formato: "SHP", link: "http://www.conder.ba.gov.br/" },
+                { nome: "Áreas de Risco Geológico e Suscetibilidade a Deslizamento", formato: "WMS", link: "http://www.conder.ba.gov.br/" }
+            ]
+        },
+        {
+            instituicao: "Prefeitura do Recife (ESIG)",
+            nomeBase: "Portal de Dados Abertos - Recife",
+            abrangencia: ['PE'],
+            camadas: [
+                { nome: "Zonas Especiais de Interesse Social (ZEIS)", formato: "GeoJSON", link: "http://dados.recife.pe.gov.br/" },
+                { nome: "Comunidades de Interesse Social e Poligonais de Intervenção", formato: "SHP", link: "http://dados.recife.pe.gov.br/" }
+            ]
+        },
+        {
+            instituicao: "Prefeitura de Belém - CODEM",
+            nomeBase: "SIIG Belém",
+            abrangencia: ['PA'],
+            camadas: [
+                { nome: "Assentamentos Precários e Áreas de Baixada", formato: "SHP", link: "http://codem.belem.pa.gov.br/" }
+            ]
+        },
+        {
+            instituicao: "Prefeitura de Manaus - IMPLURB",
+            nomeBase: "GeoManaus - Planejamento Urbano",
+            abrangencia: ['AM'],
+            camadas: [
+                { nome: "Ocupações Irregulares e Invasões Históricas mapeadas", formato: "SHP", link: "https://implurb.manaus.am.gov.br/" }
+            ]
+        },
+        {
+            instituicao: "Prefeitura de Florianópolis - IPUF",
+            nomeBase: "GeoFloripa",
+            abrangencia: ['SC'],
+            camadas: [
+                { nome: "Macrozona de Interesse Social (Macrozona 4 / ZEIS)", formato: "WMS", link: "https://geofloripa.pmf.sc.gov.br/" }
+            ]
+        },
+        {
+            instituicao: "Instituto Jones dos Santos Neves (IJSN)",
+            nomeBase: "GeoBases ES (Espírito Santo)",
+            abrangencia: ['ES'],
+            camadas: [
+                { nome: "Mapeamento de Aglomerados Subnormais e Gestão de Riscos", formato: "SHP", link: "https://geobases.es.gov.br/" }
+            ]
+        },
+        {
+            instituicao: "Prefeitura de João Pessoa",
+            nomeBase: "Geoportal JP",
+            abrangencia: ['PB'],
+            camadas: [
+                { nome: "Assentamentos Precários e Comunidades Urbanas Consolidadas", formato: "SHP", link: "https://joaopessoa.pb.gov.br/" }
+            ]
+        },
+        {
+            instituicao: "Prefeitura de Goiânia (SEPLAN)",
+            nomeBase: "SIGO - Goiânia",
+            abrangencia: ['GO'],
+            camadas: [
+                { nome: "Áreas de Ocupação Irregular e Favelas de Goiânia", formato: "GeoJSON", link: "https://www.goiania.go.gov.br/" }
+            ]
+        },
+        {
+            instituicao: "IMESC / Governo do Maranhão",
+            nomeBase: "IDE-MA (Infraestrutura de Dados Espaciais)",
+            abrangencia: ['MA'],
+            camadas: [
+                { nome: "Polígonos de Aglomerados Subnormais (Base IBGE/MA adaptada)", formato: "SHP", link: "http://imesc.ma.gov.br/" }
+            ]
+        },
+        {
+            instituicao: "Prefeitura de Cuiabá",
+            nomeBase: "Geoportal Cuiabá",
+            abrangencia: ['MT'],
+            camadas: [
+                { nome: "Loteamentos Irregulares, Invasões e Favelas", formato: "WFS", link: "https://cuiaba.mt.gov.br/" }
+            ]
+        },
+        {
+            instituicao: "Planurb - Campo Grande",
+            nomeBase: "SISGRAN",
+            abrangencia: ['MS'],
+            camadas: [
+                { nome: "Favelas e Assentamentos Precários Urbanos Cadastrados", formato: "SHP", link: "http://www.campogrande.ms.gov.br/planurb/" }
+            ]
+        },
+        {
+            instituicao: "CODEPLAN / SEDUH",
+            nomeBase: "Geoportal DF",
+            abrangencia: ['DF'],
+            camadas: [
+                { nome: "Áreas de Regularização de Interesse Social (ARIS) / Estrutural", formato: "SHP", link: "https://geoportal.seduh.df.gov.br/" }
+            ]
+        }
+    ];
+
+    let bancoDeDados = [];
+    let adminAutenticado = false;
+
+    async function apiRequest(path, options = {}) {
+        const response = await fetch(path, {
+            credentials: 'same-origin',
+            ...options,
+            headers: { 'Content-Type': 'application/json', ...(options.headers || {}) }
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error || `Erro HTTP ${response.status}`);
+        return data;
+    }
+
+    async function carregarBanco() {
+        try {
+            let resultado = await apiRequest('/api/bases');
+            if (!resultado.bases || resultado.bases.length === 0) {
+                await apiRequest('/api/bases/bootstrap', {
+                    method: 'POST',
+                    body: JSON.stringify({ bases: dadosIniciais })
+                });
+                resultado = await apiRequest('/api/bases');
+            }
+            bancoDeDados = (resultado.bases || []).filter(base => base && base.nomeBase && Array.isArray(base.camadas));
+            renderizarEtiquetasNoMapa();
+        } catch (error) {
+            console.error('Falha ao carregar dados do servidor:', error);
+            showToast('Não foi possível conectar ao servidor. Verifique o backend e o banco de dados.', 'error');
+        }
+    }
+
+    /**
+     * ==========================================================================
+     * 3. MAPA LEAFLET E RASTREADOR DE COORDENADAS
+     * ==========================================================================
+     */
+    const map = L.map('map', { zoomControl: false }).setView([-14.235, -51.925], 4);
+    L.control.zoom({ position: 'topleft' }).addTo(map);
+
+    const cartoLight = L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', { attribution: '© OpenStreetMap, © CartoDB' });
+    const esriSat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { attribution: '© Esri' });
+    cartoLight.addTo(map);
+
+    L.control.layers({ "Topográfico (Carto)": cartoLight, "Satélite (Esri)": esriSat }, {}, {position: 'topright'}).addTo(map);
+
+    const coordControl = L.control({position: 'bottomright'});
+    coordControl.onAdd = function(map) {
+        const div = L.DomUtil.create('div', 'coord-tracker');
+        div.innerHTML = '<i class="fas fa-crosshairs" style="color:var(--color-secondary)"></i> Lat: 0.0000 | Lng: 0.0000';
+        return div;
+    };
+    coordControl.addTo(map);
+
+    map.on('mousemove', function(e) {
+        document.querySelector('.coord-tracker').innerHTML = `<i class="fas fa-crosshairs" style="color:var(--color-secondary)"></i> Lat: ${e.latlng.lat.toFixed(4)} | Lng: ${e.latlng.lng.toFixed(4)}`;
+    });
+
+    const layerGrupoEtiquetas = L.layerGroup().addTo(map);
+
+    let geojsonLayer;
+    let baseAtualFiltro = [];
+
+    const siglasEstadosApp = ['AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG','PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO','BR'];
+
+    function construirBarraEstados(){
+        const toolbar = document.getElementById('estado-toolbar');
+        siglasEstadosApp.forEach(sigla=>{
+            const btn=document.createElement('button');
+            btn.className='estado-chip';
+            btn.textContent=sigla;
+            btn.title='Visualizar dados do estado '+sigla;
+            btn.onclick=()=>abrirDadosEstado(sigla);
+            toolbar.appendChild(btn);
+        });
+    }
+    function abrirDadosEstado(sigla,nome){
+        document.querySelectorAll('.estado-chip').forEach(b=>b.classList.toggle('active',b.textContent===sigla));
+        const resultados=bancoDeDados.filter(base=>Array.isArray(base.abrangencia)&&base.abrangencia.includes(sigla));
+        baseAtualFiltro=resultados;
+        renderizarPainel(resultados,nome||('Estado: '+sigla));
+    }
+    construirBarraEstados();
+
+    fetch('https://raw.githubusercontent.com/codeforamerica/click_that_hood/master/public/data/brazil-states.geojson')
+        .then(res => res.json())
+        .then(data => {
+            geojsonLayer = L.geoJSON(data, {
+                style: { color: "var(--color-secondary)", weight: 1.5, fillOpacity: 0.1, fillColor: "var(--color-primary)" },
+                onEachFeature: function(feature, layer) {
+                    const sigla = feature.properties.sigla;
+                    const nomeEstado = feature.properties.name;
+                    
+                    layer.bindTooltip(`<b>${nomeEstado} (${sigla})</b>`, {sticky: true, className: 'custom-tooltip'});
+                    
+                    layer.on({
+                        mouseover: (e) => {
+                            const l = e.target;
+                            l.setStyle({ fillOpacity: 0.4, weight: 3, color: "var(--color-secondary)", fillColor: "var(--color-secondary)" });
+                            l.bringToFront();
+                        },
+                        mouseout: (e) => { geojsonLayer.resetStyle(e.target); },
+                        click: (e) => {
+                            if (modoAdicionarEtiqueta) {
+                                let lat = e.latlng.lat;
+                                let lng = e.latlng.lng;
+                                abrirModalUsuario(nomeEstado, sigla, lat, lng);
+                                toggleModoEtiqueta(); 
+                            } else {
+                                map.fitBounds(e.target.getBounds());
+                                const resultados = bancoDeDados.filter(base => base.abrangencia.includes(sigla));
+                                baseAtualFiltro = resultados; 
+                                renderizarPainel(resultados, `${nomeEstado} (${sigla})`);
+                            }
+                        }
+                    });
+                }
+            }).addTo(map);
+        })
+        .catch(err => {
+            showToast("Erro ao carregar a malha vetorial dos estados.", "error");
+            console.error(err);
+        });
+
+    function renderizarEtiquetasNoMapa() {
+        layerGrupoEtiquetas.clearLayers();
+        
+        const customIcon = L.divIcon({
+            className: 'custom-tag-marker',
+            html: '<i class="fas fa-map-marker-alt"></i>',
+            iconSize: [32, 32],
+            iconAnchor: [16, 32],
+            popupAnchor: [0, -32]
+        });
+
+        bancoDeDados.forEach(base => {
+            if(base.coordenadas && base.coordenadas.length === 2) {
+                const marker = L.marker([base.coordenadas[0], base.coordenadas[1]], {icon: customIcon});
+                
+                let tooltipContent = `
+                    <div style="text-align:center; font-family:'Segoe UI', sans-serif;">
+                        <strong style="color:var(--color-primary); font-size:14px;">${base.nomeBase}</strong><br>
+                        <span style="font-size:12px; color:var(--color-text-light);"><i class="fas fa-university"></i> ${base.instituicao}</span><br>
+                        <hr style="margin:5px 0; border:0; border-top:1px solid #eee;">
+                        <button onclick="abrirDadosEstado('${base.abrangencia[0]}')" style="background:var(--color-secondary); color:white; border:none; padding:5px 10px; border-radius:4px; cursor:pointer; font-size:12px; font-weight:bold; margin-top:5px;">Ver Base no Painel</button>
+                    </div>
+                `;
+                marker.bindPopup(tooltipContent);
+                layerGrupoEtiquetas.addLayer(marker);
+            }
+        });
+    }
+
+    renderizarEtiquetasNoMapa();
+
+    /**
+     * ==========================================================================
+     * 4. RENDERIZAÇÃO DO PAINEL DE RESULTADOS
+     * ==========================================================================
+     */
+    function renderizarPainel(dadosFiltrados, titulo) {
+        const painel = document.getElementById('painel-dados');
+        const containerResultados = document.getElementById('lista-resultados');
+        
+        document.getElementById('estado-titulo').innerHTML = `<i class="fas fa-map"></i> ${titulo}`;
+        document.getElementById('filtroPainel').value = '';
+        
+        let totalBases = dadosFiltrados.length;
+        let totalCamadas = 0;
+
+        if(totalBases === 0) {
+            document.getElementById('stat-bases').innerText = "0";
+            document.getElementById('stat-layers').innerText = "0";
+            containerResultados.innerHTML = `
+                <div class="no-data-msg">
+                    <i class="fas fa-folder-open"></i>
+                    <h3>Nenhum Dado Localizado</h3>
+                    <p>Não há bases cartográficas indexadas para esta região.</p>
+                </div>
+            `;
+        } else {
+            let htmlCards = '';
+            const basesParaRenderizar = [...dadosFiltrados].reverse();
+
+            basesParaRenderizar.forEach((base) => {
+                totalCamadas += base.camadas.length;
+                let linhasCamadas = '';
+                
+                base.camadas.forEach(camada => {
+                    let badgeClass = 'badge-default';
+                    let iconClass = 'fa-file-alt';
+                    let fmt = (camada.formato || '').toLowerCase();
+                    
+                    if(fmt.includes('shp')) { badgeClass = 'badge-shp'; iconClass = 'fa-draw-polygon'; }
+                    else if(fmt.includes('wms') || fmt.includes('wfs')) { badgeClass = 'badge-wms'; iconClass = 'fa-layer-group'; }
+                    else if(fmt.includes('geo') || fmt.includes('json')) { badgeClass = 'badge-geo'; iconClass = 'fa-code'; }
+                    else if(fmt.includes('csv') || fmt.includes('xls') || fmt.includes('web')) { badgeClass = 'badge-csv'; iconClass = 'fa-table'; }
+                    else if(fmt.includes('tif') || fmt.includes('raster')) { badgeClass = 'badge-raster'; iconClass = 'fa-image'; }
+
+                    linhasCamadas += `
+                        <tr class="layer-row">
+                            <td class="layer-name">
+                                <i class="fas ${iconClass} layer-icon"></i> 
+                                <span class="txt-nome-camada">${camada.nome}</span>
+                            </td>
+                            <td><span class="badge ${badgeClass} txt-formato-camada">${camada.formato}</span></td>
+                            <td class="layer-actions">
+                                <button class="btn-icon copy-btn" onclick="copiarLink('${camada.link}')" title="Copiar Endereço">
+                                    <i class="fas fa-copy"></i>
+                                </button>
+                                <a href="${camada.link}" target="_blank" class="btn-action" title="Acessar / Download">
+                                    <i class="fas fa-cloud-download-alt"></i> Acessar
+                                </a>
+                            </td>
+                        </tr>
+                    `;
+                });
+
+                let isActive = '';
+                let accIconHTML = base.coordenadas ? '<i class="fas fa-map-marker-alt" style="color:var(--color-danger)"></i>' : '<i class="fas fa-database"></i>';
+
+                htmlCards += `
+                    <div class="accordion-item ${isActive}">
+                        <div class="accordion-header" onclick="toggleAccordion(this)">
+                            <div class="acc-title-area">
+                                <div class="acc-icon">${accIconHTML}</div>
+                                <div class="acc-text">
+                                    <h3>${base.nomeBase}</h3>
+                                    <span><i class="fas fa-university"></i> ${base.instituicao} | Cob: ${base.abrangencia.join(', ')}</span>
+                                </div>
+                            </div>
+                            <div class="acc-meta">
+                                <span class="layer-count">${base.camadas.length} Camadas</span>
+                                <i class="fas fa-chevron-down acc-arrow"></i>
+                            </div>
+                        </div>
+                        <div class="accordion-body">
+                            <div class="table-container">
+                                <table class="modern-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Nome da Camada</th>
+                                            <th>Formato (SIG)</th>
+                                            <th style="text-align: right;">Ações</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>${linhasCamadas}</tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            containerResultados.innerHTML = htmlCards;
+            
+            document.getElementById('stat-bases').innerText = totalBases;
+            document.getElementById('stat-layers').innerText = totalCamadas;
+            
+            setTimeout(recalcularAlturas, 100);
+        }
+
+        painel.classList.add('open');
+        document.getElementById('instrucao-mapa').style.display = 'none';
+    }
+
+    window.addEventListener('resize', () => {
+        if (document.getElementById('painel-dados').classList.contains('open')) recalcularAlturas();
+    });
+
+    function fecharPainel() {
+        document.getElementById('painel-dados').classList.remove('open');
+        document.getElementById('instrucao-mapa').style.display = 'flex';
+    }
+
+    function toggleAccordion(headerElement) {
+        const parentItem = headerElement.parentElement;
+        parentItem.classList.toggle('active');
+        recalcularAlturas();
+    }
+
+    function recalcularAlturas() {
+        document.querySelectorAll('.accordion-item').forEach(item => {
+            const body = item.querySelector('.accordion-body');
+            if (item.classList.contains('active')) {
+                body.style.maxHeight = body.scrollHeight + "px";
+            } else {
+                body.style.maxHeight = null;
+            }
+        });
+    }
+
+    function copiarLink(url) {
+        navigator.clipboard.writeText(url).then(() => {
+            showToast("Link copiado para a área de transferência!", "success");
+        }).catch(err => {
+            showToast("Falha ao copiar link.", "error");
+        });
+    }
+
+    function verificarEnterGlobal(event) { if (event.key === "Enter") realizarBuscaGlobal(); }
+
+    function realizarBuscaGlobal() {
+        const termo = document.getElementById('inputBusca').value.toLowerCase().trim();
+        if(!termo) return;
+
+        const resultados = bancoDeDados.filter(base => {
+            const matchBase = base.nomeBase.toLowerCase().includes(termo) || base.instituicao.toLowerCase().includes(termo);
+            const matchCamada = base.camadas.some(c => c.nome.toLowerCase().includes(termo) || c.formato.toLowerCase().includes(termo));
+            return matchBase || matchCamada;
+        });
+
+        baseAtualFiltro = resultados;
+        renderizarPainel(resultados, `Busca Global: "${termo}"`);
+        showToast(`${resultados.length} base(s) encontradas.`, "info");
+    }
+
+    function filtrarCamadasPainel() {
+        const termo = document.getElementById('filtroPainel').value.toLowerCase().trim();
+        const accordions = document.querySelectorAll('.accordion-item');
+        
+        accordions.forEach(acc => {
+            let accMatch = false;
+            const linhas = acc.querySelectorAll('.layer-row');
+            
+            linhas.forEach(linha => {
+                const nomeCamada = linha.querySelector('.txt-nome-camada').innerText.toLowerCase();
+                const formatoCamada = linha.querySelector('.txt-formato-camada').innerText.toLowerCase();
+                
+                if(nomeCamada.includes(termo) || formatoCamada.includes(termo) || termo === '') {
+                    linha.style.display = '';
+                    accMatch = true;
+                } else {
+                    linha.style.display = 'none';
+                }
+            });
+
+            const nomeBase = acc.querySelector('h3').innerText.toLowerCase();
+            if(nomeBase.includes(termo)) accMatch = true;
+
+            if(accMatch) {
+                acc.style.display = '';
+                if(termo !== '') { acc.classList.add('active'); }
+            } else {
+                acc.style.display = 'none';
+            }
+        });
+        
+        recalcularAlturas();
+    }
+
+    /**
+     * ==========================================================================
+     * 5. COLABORAÇÃO DE USUÁRIOS (ADICIONAR ETIQUETA)
+     * ==========================================================================
+     */
+    function toggleModoEtiqueta() {
+        modoAdicionarEtiqueta = !modoAdicionarEtiqueta;
+        const btn = document.getElementById('btnToggleEtiqueta');
+        const mapaContainer = document.getElementById('map');
+        const instrucaoMapa = document.getElementById('instrucao-mapa');
+        
+        if(modoAdicionarEtiqueta) {
+            btn.classList.add('active-mode');
+            btn.innerHTML = '<i class="fas fa-times"></i> Cancelar Ponto';
+            mapaContainer.style.cursor = 'crosshair';
+            instrucaoMapa.innerHTML = '<i class="fas fa-crosshairs"></i> Clique em um Estado no mapa para soltar o Ponto (Etiqueta)';
+            instrucaoMapa.style.backgroundColor = 'rgba(239, 68, 68, 0.9)';
+            instrucaoMapa.style.display = 'flex';
+            fecharPainel();
+            showToast("Modo de inserção ativo. Clique no mapa!", "info");
+        } else {
+            btn.classList.remove('active-mode');
+            btn.innerHTML = '<i class="fas fa-map-marker-alt"></i> Adicionar Ponto';
+            mapaContainer.style.cursor = '';
+            instrucaoMapa.innerHTML = '<i class="fas fa-satellite"></i> Selecione um Estado para carregar as matrizes de dados territoriais';
+            instrucaoMapa.style.backgroundColor = 'rgba(15, 23, 42, 0.85)';
+        }
+    }
+
+    function abrirModalUsuario(nomeEstado, sigla, lat, lng) {
+        document.getElementById('userModal').style.display = 'flex';
+        
+        document.getElementById('userEstadoDisplay').value = `${nomeEstado} (${sigla})`;
+        document.getElementById('userSigla').value = sigla;
+        document.getElementById('userLat').value = lat;
+        document.getElementById('userLng').value = lng;
+        
+        document.getElementById('userInstituicao').value = '';
+        document.getElementById('userNomeBase').value = '';
+        document.getElementById('userLink').value = '';
+        document.getElementById('userFormato').selectedIndex = 0;
+    }
+
+    function fecharModalUsuario() {
+        document.getElementById('userModal').style.display = 'none';
+    }
+
+    function salvarEtiquetaUsuario() {
+        const sigla = document.getElementById('userSigla').value;
+        const lat = parseFloat(document.getElementById('userLat').value);
+        const lng = parseFloat(document.getElementById('userLng').value);
+        
+        const instituicao = document.getElementById('userInstituicao').value.trim();
+        const nomeBase = document.getElementById('userNomeBase').value.trim();
+        const link = document.getElementById('userLink').value.trim();
+        const formato = document.getElementById('userFormato').value;
+
+        if(!instituicao || !nomeBase || !link) {
+            showToast("Por favor, preencha a Instituição, Nome e o Link.", "error");
+            return;
+        }
+
+        const novaBaseUsuario = {
+            instituicao: instituicao,
+            nomeBase: nomeBase,
+            abrangencia: [sigla],
+            coordenadas: [lat, lng],
+            camadas: [
+                {
+                    nome: "Base fornecida pelo usuário",
+                    formato: formato,
+                    link: link
+                }
+            ]
+        };
+
+        apiRequest('/api/bases/user', { method: 'POST', body: JSON.stringify(novaBaseUsuario) })
+            .then(async () => {
+                await carregarBanco();
+                fecharModalUsuario();
+                showToast("Ponto adicionado com sucesso! A base já está vinculada ao Estado.", "success");
+                abrirDadosEstado(sigla);
+            })
+            .catch(error => showToast("Não foi possível salvar no servidor: " + error.message, "error"));
+    }
+
+    /**
+     * ==========================================================================
+     * 6. SISTEMA DE LOGIN E GESTÃO ADMIN (EDITAR / EXCLUIR DADOS DO CÓDIGO E USUÁRIOS)
+     * ==========================================================================
+     */
+    let editIndex = -1;
+
+    function abrirModalLoginAdmin() {
+        document.getElementById('loginModal').style.display = 'flex';
+        document.getElementById('loginUser').value = '';
+        document.getElementById('loginPass').value = '';
+        document.getElementById('loginUser').focus();
+    }
+
+    function fecharModalLoginAdmin() {
+        document.getElementById('loginModal').style.display = 'none';
+    }
+
+    async function autenticarAdmin() {
+        const u = document.getElementById('loginUser').value.trim();
+        const p = document.getElementById('loginPass').value;
+        try {
+            await apiRequest('/api/admin/login', { method: 'POST', body: JSON.stringify({ username: u, password: p }) });
+            adminAutenticado = true;
+            fecharModalLoginAdmin();
+            abrirAdmin();
+            showToast("Acesso administrativo autorizado.", "success");
+        } catch (error) {
+            showToast(error.message || "Login ou senha incorretos.", "error");
+        }
+    }
+
+    function abrirAdmin() {
+        document.getElementById('adminModal').style.display = 'flex';
+        cancelarEdicao();
+        atualizarListaAdmin();
+    }
+
+    function fecharAdmin() {
+        document.getElementById('adminModal').style.display = 'none';
+    }
+
+    function atualizarListaAdmin() {
+        const lista = document.getElementById('listaAdminBases');
+        lista.innerHTML = '';
+        bancoDeDados.forEach((base, index) => {
+            let badgeTipo = base.coordenadas 
+                ? '<span style="color:var(--color-danger); font-size: 0.72rem; font-weight:bold; margin-left:8px;">[Ponto Usuário]</span>' 
+                : '<span style="color:var(--fmt-wms); font-size: 0.72rem; font-weight:bold; margin-left:8px;">[Base Sistema]</span>';
+            
+            lista.innerHTML += `
+                <div class="admin-item">
+                    <div class="admin-item-info">
+                        <h4><i class="fas fa-database" style="color:var(--color-secondary)"></i> ${base.nomeBase} ${badgeTipo}</h4>
+                        <p>${base.instituicao} | Cob: ${base.abrangencia.join(', ')} | ${base.camadas.length} camada(s)</p>
+                    </div>
+                    <div class="admin-item-actions">
+                        <button class="btn-edit" onclick="editarBase(${index})"><i class="fas fa-edit"></i> Editar</button>
+                        <button class="btn-delete" onclick="excluirBase(${index})"><i class="fas fa-trash-alt"></i> Excluir</button>
+                    </div>
+                </div>
+            `;
+        });
+    }
+
+    async function excluirBase(index) {
+        const base = bancoDeDados[index];
+        if (!base) return;
+        if(confirm(`Confirma a exclusão definitiva da base "${base.nomeBase}"?`)) {
+            try {
+                await apiRequest(`/api/bases/${base.id}`, { method: 'DELETE' });
+                await carregarBanco();
+                if(editIndex === index) cancelarEdicao();
+                atualizarListaAdmin();
+                showToast("Base removida com sucesso.", "success");
+            } catch (error) { showToast("Erro ao excluir: " + error.message, "error"); }
+        }
+    }
+
+    function editarBase(index) {
+        editIndex = index;
+        const base = bancoDeDados[index];
+        
+        document.getElementById('cadInstituicao').value = base.instituicao;
+        document.getElementById('cadNomeBase').value = base.nomeBase;
+        document.getElementById('cadAbrangencia').value = base.abrangencia.join(', ');
+        document.getElementById('cadCamadas').value = JSON.stringify(base.camadas, null, 4);
+        
+        document.getElementById('formTitleAdmin').innerHTML = `<i class="fas fa-edit"></i> Editando Base: ${base.nomeBase}`;
+        
+        const btnSalvar = document.getElementById('btnSalvarBase');
+        btnSalvar.innerHTML = '<i class="fas fa-sync-alt"></i> Atualizar Base';
+        btnSalvar.classList.add('btn-edit-mode');
+        
+        document.getElementById('btnCancelarEdicao').style.display = 'block';
+    }
+
+    function cancelarEdicao() {
+        editIndex = -1;
+        document.getElementById('cadInstituicao').value = '';
+        document.getElementById('cadNomeBase').value = '';
+        document.getElementById('cadAbrangencia').value = '';
+        document.getElementById('cadCamadas').value = '';
+        
+        document.getElementById('formTitleAdmin').innerHTML = `<i class="fas fa-plus-circle"></i> Inserir / Editar Base`;
+        
+        const btnSalvar = document.getElementById('btnSalvarBase');
+        btnSalvar.innerHTML = '<i class="fas fa-save"></i> Gravar Base Cartográfica';
+        btnSalvar.classList.remove('btn-edit-mode');
+        
+        document.getElementById('btnCancelarEdicao').style.display = 'none';
+    }
+
+    async function salvarNovaBase() {
+        const instituicao = document.getElementById('cadInstituicao').value.trim();
+        const nomeBase = document.getElementById('cadNomeBase').value.trim();
+        const abrangenciaRaw = document.getElementById('cadAbrangencia').value.trim();
+        const camadasRaw = document.getElementById('cadCamadas').value.trim();
+
+        if(!instituicao || !nomeBase || !abrangenciaRaw || !camadasRaw) {
+            showToast("Preencha todos os campos obrigatórios.", "error");
+            return;
+        }
+        try {
+            const abrangencia = abrangenciaRaw.split(',').map(s => s.trim().toUpperCase());
+            const camadas = JSON.parse(camadasRaw);
+            if(!Array.isArray(camadas)) throw new Error("JSON deve ser um array.");
+            const baseObjeto = { instituicao, nomeBase, abrangencia, camadas };
+            const atual = editIndex > -1 ? bancoDeDados[editIndex] : null;
+            if (atual && atual.coordenadas) baseObjeto.coordenadas = atual.coordenadas;
+            if (atual) {
+                await apiRequest(`/api/bases/${atual.id}`, { method: 'PUT', body: JSON.stringify(baseObjeto) });
+                showToast("Base cartográfica ATUALIZADA com sucesso!", "success");
+            } else {
+                await apiRequest('/api/bases', { method: 'POST', body: JSON.stringify(baseObjeto) });
+                showToast("Nova base cartográfica INTEGRADA com sucesso!", "success");
+            }
+            await carregarBanco();
+            cancelarEdicao();
+            atualizarListaAdmin();
+        } catch(e) {
+            showToast("Não foi possível salvar. " + (e.message || "Verifique o JSON das camadas."), "error");
+            console.error(e);
+        }
+    }
+
+    async function sincronizarBanco() {
+        const btn = document.querySelector('.btn-sync');
+        const original = btn ? btn.innerHTML : '';
+        if (btn) { btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Verificando...'; btn.style.pointerEvents = 'none'; }
+        try {
+            const result = await apiRequest('/api/health');
+            await carregarBanco();
+            showToast(`Conexão com Neon verificada. ${result.database || 'Banco operacional'}.`, "success");
+        } catch (error) {
+            showToast("Falha na sincronização: " + error.message, "error");
+        } finally {
+            if (btn) { btn.innerHTML = original; btn.style.pointerEvents = 'auto'; }
+        }
+    }
+
+    // Carrega os registros persistidos no PostgreSQL do Neon ao iniciar.
+    carregarBanco();
+
+</script>
+</body>
+</html>
