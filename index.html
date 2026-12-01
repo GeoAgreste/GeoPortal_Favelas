@@ -1657,47 +1657,78 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
         }catch(e){document.getElementById('geodataLayerList').innerHTML='<small>Não foi possível carregar as camadas: '+escapeHtml(e.message)+'</small>';}
     }
 
+    // Extrai {colecao, item} de URLs legadas do OpenAerialMap (tiles.openaerialmap.org/<id>/0/<id>/{z}/{x}/{y}).
+    function extrairIdsOAM(url){
+        const m=String(url||'').match(/tiles\.openaerialmap\.org\/([a-f0-9]{12,40})\/(\d+)\/([a-f0-9]{12,40})\//i);
+        return m?{grupo:m[1],item:m[3]}:null;
+    }
+
+    // Gera a lista de URLs candidatas. A URL informada pelo usuário é SEMPRE a primeira tentativa.
     function prepararUrlTiles(layer){
         let url=String(layer.url||'').trim();
         const attribution='© OpenAerialMap / HOTOSM · Tiles XYZ/TMS';
-
-        // OAM antigo: tiles.openaerialmap.org/{collection}/0/{item}/{z}/{x}/{y}[.png]
-        // O endpoint antigo foi descontinuado. Migramos o item para o serviço STAC atual.
-        const legacyHost=/^https?:\/\/tiles\.openaerialmap\.org\//i.test(url);
-        if(legacyHost){
-            const path=url.replace(/^https?:\/\/tiles\.openaerialmap\.org\//i,'').split(/[?#]/)[0];
-            const parts=path.split('/').filter(Boolean);
-            const zIndex=parts.findIndex(p=>p==='{z}');
-            if(zIndex>=3 && parts[zIndex-2]==='0'){
-                const itemId=parts[zIndex-1];
-                if(/^[a-f0-9]{12,40}$/i.test(itemId)){
-                    const suffix=url.includes('?') ? url.slice(url.indexOf('?')) : '';
-                    const params=new URLSearchParams(suffix.replace(/^\?/,''));
-                    if(!params.has('assets')) params.set('assets','visual');
-                    url='https://api.imagery.hotosm.org/raster/collections/openaerialmap/items/'
-                        +encodeURIComponent(itemId)+'/tiles/WebMercatorQuad/{z}/{x}/{y}?'+params.toString();
-                } else {
-                    throw new Error('URL antiga do OpenAerialMap identificada, mas não foi possível extrair o ID da imagem. Copie o TMS atualizado no catálogo do OAM.');
-                }
-            } else {
-                throw new Error('O endereço tiles.openaerialmap.org é legado e não contém o padrão de imagem reconhecido. Obtenha o TMS atualizado no OpenAerialMap.');
-            }
-        }
-
-        // OAM atual: aceita tanto o endpoint de imagem individual quanto o mosaico global.
-        const rawScheme=String(layer.nome_camada||'').toLowerCase();
-        const useTmsScheme=rawScheme==='tms'||url.includes('{-y}');
-        if(useTmsScheme && !url.includes('{-y}') && url.includes('{y}')){
-            url=url.replace(/\{y\}/g,'{-y}');
-        }
-        // Templates WMTS REST também podem chegar como XYZ.
-        url=url.replace(/\{TileMatrix\}/g,'{z}')
-               .replace(/\{TileRow\}/g,'{y}')
-               .replace(/\{TileCol\}/g,'{x}');
+        url=url.replace(/\{TileMatrix\}/g,'{z}').replace(/\{TileRow\}/g,'{y}').replace(/\{TileCol\}/g,'{x}');
         if(!(url.includes('{z}')&&url.includes('{x}')&&(url.includes('{y}')||url.includes('{-y}')))){
             throw new Error('Template de tiles inválido: informe {z}, {x} e {y}. Para TMS clássico, use a opção TMS ou {-y}.');
         }
-        return {url,tms:false,attribution};
+        const useTmsScheme=String(layer.nome_camada||'').toLowerCase()==='tms'||url.includes('{-y}');
+        const flip=u=>(useTmsScheme&&!u.includes('{-y}'))?u.replace(/\{y\}/g,'{-y}'):u;
+
+        const candidatos=[url];
+        const ids=extrairIdsOAM(url);
+        if(ids){
+            if(!/\.(png|jpe?g|webp)(\?|$)/i.test(url)) candidatos.push(url+'.png');
+            const base='https://api.imagery.hotosm.org/raster/collections/openaerialmap/items/';
+            [ids.item,ids.grupo].forEach(id=>{
+                candidatos.push(base+id+'/tiles/WebMercatorQuad/{z}/{x}/{y}?assets=visual');
+                candidatos.push(base+id+'/tiles/WebMercatorQuad/{z}/{x}/{y}@1x?assets=visual');
+            });
+        }
+        return {urls:[...new Set(candidatos.map(flip))],attribution,ids};
+    }
+
+    // Busca (best effort) a área da imagem para dar zoom automático.
+    async function obterBoundsOAM(ids){
+        if(!ids) return null;
+        const tentativas=[
+            ...[ids.item,ids.grupo].map(id=>'https://api.imagery.hotosm.org/stac/collections/openaerialmap/items/'+id),
+            'https://api.openaerialmap.org/meta/'+ids.item,
+            'https://api.openaerialmap.org/meta/'+ids.grupo
+        ];
+        for(const u of tentativas){
+            try{
+                const r=await fetch(u,{headers:{Accept:'application/json'}});
+                if(!r.ok) continue;
+                const j=await r.json();
+                let bb=j.bbox||(j.results&&j.results.bbox)||(j.geojson&&j.geojson.bbox);
+                if(Array.isArray(bb)&&bb.length>=4&&bb.every(Number.isFinite)) return L.latLngBounds([bb[1],bb[0]],[bb[3],bb[2]]);
+            }catch(_){}
+        }
+        return null;
+    }
+
+    function criarTileLayerComFallback(layer,opts,prep){
+        const lyr=L.tileLayer(prep.urls[0],Object.assign({minZoom:0,maxZoom:24,maxNativeZoom:22,tileSize:256,tms:false,attribution:prep.attribution,updateWhenIdle:true,keepBuffer:3},opts||{}));
+        let idx=0,ok=0,err=0,since=0;
+        lyr.on('tileload',()=>{ok++;if(layer.loadError){delete layer.loadError;renderizarListaCamadasGeodata();}});
+        lyr.on('tileerror',()=>{
+            err++;since++;
+            if(ok===0&&since>=3&&idx<prep.urls.length-1){
+                idx++;since=0;
+                console.info('[Tiles] trocando para URL alternativa:',prep.urls[idx]);
+                lyr.setUrl(prep.urls[idx]);
+                return;
+            }
+            // Só avisa se NENHUM tile carregou depois de esgotar todas as alternativas.
+            // (Tiles 404 fora da área da imagem são normais e não são erro.)
+            if(ok===0&&idx>=prep.urls.length-1&&err>=6&&!layer._tileErrorNotified){
+                layer._tileErrorNotified=true;
+                layer.loadError='Nenhum tile carregou nesta área. Use "Ir para a camada" ou verifique a URL.';
+                renderizarListaCamadasGeodata();
+            }
+        });
+        lyr._oamIds=prep.ids;
+        return lyr;
     }
 
     async function criarLayerLeaflet(layer){
@@ -1732,23 +1763,7 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
                 const data=await apiRequest('/api/layers/'+layer.id+'/features');
                 leafletLayer=L.geoJSON(data,{style:{color:'#7c3aed',weight:2,fillOpacity:.15},pointToLayer:(f,ll)=>L.circleMarker(ll,{radius:5,color:'#6d28d9'}),onEachFeature:popupFeature});
             }else if(['TMS','XYZ','OAM','ORTOFOTO'].includes(layer.tipo)){
-                const tiles=prepararUrlTiles(layer);
-                const temZ=tiles.url.includes('{z}');
-                const temX=tiles.url.includes('{x}');
-                const temY=tiles.url.includes('{y}')||tiles.url.includes('{-y}');
-                if(!(temZ&&temX&&temY)) throw new Error('A URL TMS/ortofoto precisa conter {z}, {x} e {y} (ou {-y}).');
-                leafletLayer=L.tileLayer(tiles.url,{
-                    minZoom:0,maxZoom:24,maxNativeZoom:22,tileSize:256,tms:false,
-                    attribution:tiles.attribution, updateWhenIdle:true,
-                    keepBuffer:3
-                });
-                leafletLayer.on('tileerror',()=>{
-                    if(!layer._tileErrorNotified){
-                        layer._tileErrorNotified=true;
-                        layer.loadError='Alguns tiles falharam ao carregar (verifique URL, CORS ou zoom).';
-                        renderizarListaCamadasGeodata();
-                    }
-                });
+                leafletLayer=criarTileLayerComFallback(layer,{},prepararUrlTiles(layer));
             }else if(layer.tipo==='WMTS'){
                 let template=String(layer.url||'').trim().replaceAll('{TileMatrix}','{z}').replaceAll('{TileRow}','{y}').replaceAll('{TileCol}','{x}');
                 if(!(template.includes('{z}')&&template.includes('{x}')&&template.includes('{y}'))) throw new Error('Informe URL WMTS com {TileMatrix}, {TileRow} e {TileCol} (ou {z}, {x}, {y}).');
@@ -1780,7 +1795,7 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
             const href=safeExternalUrl(rawHref);
             const ownerActions=l.can_edit?`<button title="Editar camada" onclick="editarCamadaGeodata(${l.id})"><i class="fas fa-pen"></i></button><button class="delete" title="Excluir camada" onclick="excluirCamadaGeodata(${l.id})"><i class="fas fa-trash"></i></button>`:'';
             const tipoLabel=['TMS','XYZ','OAM','ORTOFOTO'].includes(l.tipo)?'TMS / OAM · ORTOFOTO':l.tipo;
-            return `<div class="geodata-layer-row"><input type="checkbox" ${active?'checked':''} onchange="alternarCamadaGeodata(${l.id},this.checked)" aria-label="Visualizar ${escapeHtml(l.nome)}"><div><strong>${escapeHtml(l.nome)}</strong><small>${escapeHtml(tipoLabel)}${l.abrangencia&&l.abrangencia.length?' · '+escapeHtml(l.abrangencia.join(', ')):''}${l.loadError?' · <span style="color:#dc2626">'+escapeHtml(l.loadError)+'</span>':''}</small></div><div class="layer-manage"><a href="${escapeHtml(href)}" target="_blank" rel="noopener" ${['GEOJSON','SHPZIP'].includes(l.tipo)?'download':''}>${['GEOJSON','SHPZIP'].includes(l.tipo)?'Baixar':'Abrir'}</a>${ownerActions}</div></div>`;
+            return `<div class="geodata-layer-row"><input type="checkbox" ${active?'checked':''} onchange="alternarCamadaGeodata(${l.id},this.checked)" aria-label="Visualizar ${escapeHtml(l.nome)}"><div><strong>${escapeHtml(l.nome)}</strong><small>${escapeHtml(tipoLabel)}${l.abrangencia&&l.abrangencia.length?' · '+escapeHtml(l.abrangencia.join(', ')):''}${l.loadError?' · <span style="color:#dc2626">'+escapeHtml(l.loadError)+'</span>':''}</small></div><div class="layer-manage">${(['TMS','XYZ','OAM','ORTOFOTO'].includes(l.tipo)&&active)?`<button title="Ir para a camada" onclick="irParaCamadaGeodata(${l.id})"><i class="fas fa-crosshairs"></i></button>`:''}<a href="${escapeHtml(href)}" target="_blank" rel="noopener" ${['GEOJSON','SHPZIP'].includes(l.tipo)?'download':''}>${['GEOJSON','SHPZIP'].includes(l.tipo)?'Baixar':'Abrir'}</a>${ownerActions}</div></div>`;
         }).join('');
     }
 
@@ -1796,9 +1811,23 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
             showToast((meta && meta.loadError) || 'Não foi possível preparar esta camada para visualização.','error');
             return;
         }
-        if(enabled) layer.addTo(map);
+        if(enabled){
+            layer.addTo(map);
+            if(layer._oamIds&&!layer._boundsTentado){
+                layer._boundsTentado=true;
+                obterBoundsOAM(layer._oamIds).then(b=>{
+                    if(b){layer._bounds=b;if(!map.getBounds().intersects(b)){map.fitBounds(b,{maxZoom:19});showToast('Mapa ajustado para a área da ortofoto.','info');}renderizarListaCamadasGeodata();}
+                });
+            }
+        }
         else map.removeLayer(layer);
         renderizarListaCamadasGeodata();
+    }
+
+    function irParaCamadaGeodata(id){
+        const l=camadasLeaflet.get(id);
+        if(l&&l._bounds) map.fitBounds(l._bounds,{maxZoom:19});
+        else showToast('Área da imagem não disponível; navegue manualmente até a ortofoto.','info');
     }
 
     function editarCamadaGeodata(id){
