@@ -1327,10 +1327,18 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
 
     async function apiRequest(path, options = {}) {
         const normalizedPath = path.startsWith('/') ? path : `/${path}`;
+        // Só envia Content-Type quando há corpo JSON. Em requisições GET,
+        // isso evita um preflight OPTIONS desnecessário no GitHub Pages -> Render.
+        const requestHeaders = { ...(options.headers || {}) };
+        const hasBody = options.body !== undefined && options.body !== null;
+        if (hasBody && !Object.keys(requestHeaders).some(h => h.toLowerCase() === 'content-type')) {
+            requestHeaders['Content-Type'] = 'application/json';
+        }
+
         const response = await fetch(`${GEOPORTAL_API_BASE}${normalizedPath}`, {
-            credentials: 'include',
             ...options,
-            headers: { 'Content-Type': 'application/json', ...(options.headers || {}) }
+            credentials: 'include',
+            headers: requestHeaders
         });
         const data = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(data.error || `Erro HTTP ${response.status}`);
