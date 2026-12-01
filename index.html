@@ -1181,12 +1181,12 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
           <option value="SHPZIP">Shapefile compactado (.zip)</option>
           <option value="GEOJSON">Arquivo GeoJSON (.geojson / .json)</option>
           <option value="WMTS">Serviço WMTS</option>
-          <option value="TMS">Tiles TMS / Ortofoto ({z}/{x}/{y})</option>
+          <option value="TMS">Tiles TMS / OpenAerialMap / Ortofoto ({z}/{x}/{y})</option>
         </select>
       </div>
       <div class="form-group"><label>Nome para exibição</label><input id="geoNome" type="text" placeholder="Ex.: Ortofoto do território / Limites de assentamentos"></div>
       <div class="form-group" id="geoFileGroup" style="display:none"><label>Arquivo geoespacial</label><input id="geoFile" type="file" accept=".geojson,.json,.zip,application/geo+json,application/json,application/zip"><small id="geoFileHelp" style="color:#64748b">GeoJSON até 8 MB ou Shapefile ZIP até 25 MB.</small></div>
-      <div class="form-group" id="geoUrlGroup"><label id="geoUrlLabel">URL do serviço WMS</label><input id="geoUrl" type="url" placeholder="https://servidor/ows ou https://servidor/geoserver/wms"></div>
+      <div class="form-group" id="geoUrlGroup"><label id="geoUrlLabel">URL do serviço WMS</label><input id="geoUrl" type="text" inputmode="url" placeholder="https://servidor/ows ou https://servidor/geoserver/wms"></div>
       <div class="form-group" id="geoLayerGroup"><label>Nome técnico da camada (WMS: layers / WFS: typeName)</label><input id="geoLayerName" type="text" placeholder="workspace:nome_da_camada"></div>
       <div class="form-group" id="geoTmsOriginGroup" style="display:none">
         <label>Origem / esquema de tiles (TMS / Ortofoto)</label>
@@ -1197,7 +1197,7 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
       </div>
       <div class="form-group"><label>Abrangência (UFs separadas por vírgula)</label><input id="geoAbrangencia" type="text" placeholder="BA, SE ou BR"></div>
       <input type="hidden" id="geoEditId">
-      <div class="geodata-oam-info" id="geoOamHelp" style="display:none"><i class="fas fa-external-link-alt"></i> Para ortofotos e serviços de tiles, cole a URL contendo <strong>{z}</strong>, <strong>{x}</strong> e <strong>{y}</strong>. URLs antigas do OpenAerialMap (<code>tiles.openaerialmap.org</code>) são convertidas automaticamente quando possível. Confira também no <a href="https://map.openaerialmap.org/" target="_blank" rel="noopener">OpenAerialMap</a>.</div>
+      <div class="geodata-oam-info" id="geoOamHelp" style="display:none"><i class="fas fa-external-link-alt"></i> Para ortofotos e serviços de tiles, cole a URL contendo <strong>{z}</strong>, <strong>{x}</strong> e <strong>{y}</strong>. OpenAerialMap atual: use o TMS XYZ da imagem individual ou <code>https://global.imagery.hotosm.org/{z}/{x}/{y}.png</code> para o mosaico global. URLs antigas de <code>tiles.openaerialmap.org</code> são convertidas quando o ID da imagem é reconhecido. Confira também no <a href="https://map.openaerialmap.org/" target="_blank" rel="noopener">OpenAerialMap</a>.</div>
       <button class="btn-submit" onclick="salvarCamadaGeodata()"><i class="fas fa-cloud-upload-alt"></i> Salvar e disponibilizar camada</button>
     </div>
   </div>
@@ -1597,7 +1597,7 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
     function alternarCamposGeodata(){
         const tipo=document.getElementById('geoTipo').value;
         const isFile=['GEOJSON','SHPZIP'].includes(tipo);
-        const isTms=tipo==='TMS';
+        const isTms=['TMS','XYZ','OAM','ORTOFOTO'].includes(tipo);
         const isWmts=tipo==='WMTS';
         const isOgc=['WMS','WFS'].includes(tipo);
 
@@ -1609,7 +1609,7 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
 
         if(isTms){
             document.getElementById('geoUrlLabel').textContent='URL de tiles / ortofoto ({z}, {x}, {y})';
-            document.getElementById('geoUrl').placeholder='https://servidor/ortofoto/{z}/{x}/{y}.png';
+            document.getElementById('geoUrl').placeholder='https://global.imagery.hotosm.org/{z}/{x}/{y}.png ou URL individual do OAM';
         }else if(isWmts){
             document.getElementById('geoUrlLabel').textContent='URL/template WMTS ({TileMatrix}/{TileRow}/{TileCol} ou {z}/{x}/{y})';
             document.getElementById('geoUrl').placeholder='https://servidor/wmts/{TileMatrix}/{TileRow}/{TileCol}.png';
@@ -1639,18 +1639,45 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
 
     function prepararUrlTiles(layer){
         let url=String(layer.url||'').trim();
-        const legacyOam=url.match(/^https?:\/\/tiles\.openaerialmap\.org\/([a-f0-9]+)\/0\/([a-f0-9]+)\/\{z\}\/\{x\}\/\{y\}\/??$/i);
-        if(legacyOam){
-            const itemId=legacyOam[2];
-            url=`https://tiles.imagery.hotosm.org/raster/collections/openaerialmap/items/${itemId}/tiles/WebMercatorQuad/{z}/{x}/{y}?assets=visual`;
-            return {url,tms:false,attribution:'© OpenAerialMap / HOTOSM'};
+        const attribution='© OpenAerialMap / HOTOSM · Tiles XYZ/TMS';
+
+        // OAM antigo: tiles.openaerialmap.org/{collection}/0/{item}/{z}/{x}/{y}[.png]
+        // O endpoint antigo foi descontinuado. Migramos o item para o serviço STAC atual.
+        const legacyHost=/^https?:\/\/tiles\.openaerialmap\.org\//i.test(url);
+        if(legacyHost){
+            const path=url.replace(/^https?:\/\/tiles\.openaerialmap\.org\//i,'').split(/[?#]/)[0];
+            const parts=path.split('/').filter(Boolean);
+            const zIndex=parts.findIndex(p=>p==='{z}');
+            if(zIndex>=3 && parts[zIndex-2]==='0'){
+                const itemId=parts[zIndex-1];
+                if(/^[a-f0-9]{12,40}$/i.test(itemId)){
+                    const suffix=url.includes('?') ? url.slice(url.indexOf('?')) : '';
+                    const params=new URLSearchParams(suffix.replace(/^\?/,''));
+                    if(!params.has('assets')) params.set('assets','visual');
+                    url='https://api.imagery.hotosm.org/raster/collections/openaerialmap/items/'
+                        +encodeURIComponent(itemId)+'/tiles/WebMercatorQuad/{z}/{x}/{y}?'+params.toString();
+                } else {
+                    throw new Error('URL antiga do OpenAerialMap identificada, mas não foi possível extrair o ID da imagem. Copie o TMS atualizado no catálogo do OAM.');
+                }
+            } else {
+                throw new Error('O endereço tiles.openaerialmap.org é legado e não contém o padrão de imagem reconhecido. Obtenha o TMS atualizado no OpenAerialMap.');
+            }
         }
+
+        // OAM atual: aceita tanto o endpoint de imagem individual quanto o mosaico global.
         const rawScheme=String(layer.nome_camada||'').toLowerCase();
         const useTmsScheme=rawScheme==='tms'||url.includes('{-y}');
         if(useTmsScheme && !url.includes('{-y}') && url.includes('{y}')){
-            url=url.replace('{y}','{-y}');
+            url=url.replace(/\{y\}/g,'{-y}');
         }
-        return {url,tms:false,attribution:'Tiles / Ortofoto · serviço externo'};
+        // Templates WMTS REST também podem chegar como XYZ.
+        url=url.replace(/\{TileMatrix\}/g,'{z}')
+               .replace(/\{TileRow\}/g,'{y}')
+               .replace(/\{TileCol\}/g,'{x}');
+        if(!(url.includes('{z}')&&url.includes('{x}')&&(url.includes('{y}')||url.includes('{-y}')))){
+            throw new Error('Template de tiles inválido: informe {z}, {x} e {y}. Para TMS clássico, use a opção TMS ou {-y}.');
+        }
+        return {url,tms:false,attribution};
     }
 
     async function criarLayerLeaflet(layer){
@@ -1669,17 +1696,32 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
                 const geoLayers=Array.isArray(geo)?geo:(geo&&geo.type? [geo] : Object.values(geo||{}));
                 leafletLayer=L.featureGroup(geoLayers.filter(g=>g&&g.type).map(g=>L.geoJSON(g,{style:{color:'#0f766e',weight:2,fillOpacity:.16},pointToLayer:(f,ll)=>L.circleMarker(ll,{radius:5,color:'#0f766e'}),onEachFeature:popupFeature})));
             }else if(layer.tipo==='WMS'){
-                leafletLayer=L.tileLayer.wms(GEOPORTAL_API_BASE+'/api/layers/'+layer.id+'/wms',{layers:layer.nome_camada,format:'image/png',transparent:true,version:'1.1.1',attribution:'WMS · serviço externo via GeoPortal'});
+                leafletLayer=L.tileLayer.wms(GEOPORTAL_API_BASE+'/api/layers/'+layer.id+'/wms',{
+                    layers:layer.nome_camada,styles:'',format:'image/png',transparent:true,
+                    version:'1.1.1',uppercase:false, tiled:true,
+                    attribution:'WMS · serviço externo via GeoPortal'
+                });
+                leafletLayer.on('tileerror',()=>{
+                    if(!layer._tileErrorNotified){
+                        layer._tileErrorNotified=true;
+                        layer.loadError='Falha ao obter imagem WMS. Verifique URL, nome técnico da camada e disponibilidade do serviço.';
+                        renderizarListaCamadasGeodata();
+                    }
+                });
             }else if(layer.tipo==='WFS'){
                 const data=await apiRequest('/api/layers/'+layer.id+'/features');
                 leafletLayer=L.geoJSON(data,{style:{color:'#7c3aed',weight:2,fillOpacity:.15},pointToLayer:(f,ll)=>L.circleMarker(ll,{radius:5,color:'#6d28d9'}),onEachFeature:popupFeature});
-            }else if(layer.tipo==='TMS'){
+            }else if(['TMS','XYZ','OAM','ORTOFOTO'].includes(layer.tipo)){
                 const tiles=prepararUrlTiles(layer);
                 const temZ=tiles.url.includes('{z}');
                 const temX=tiles.url.includes('{x}');
                 const temY=tiles.url.includes('{y}')||tiles.url.includes('{-y}');
                 if(!(temZ&&temX&&temY)) throw new Error('A URL TMS/ortofoto precisa conter {z}, {x} e {y} (ou {-y}).');
-                leafletLayer=L.tileLayer(tiles.url,{minZoom:0,maxZoom:23,maxNativeZoom:22,tileSize:256,tms:false,attribution:tiles.attribution});
+                leafletLayer=L.tileLayer(tiles.url,{
+                    minZoom:0,maxZoom:24,maxNativeZoom:22,tileSize:256,tms:false,
+                    attribution:tiles.attribution, updateWhenIdle:true,
+                    keepBuffer:3
+                });
                 leafletLayer.on('tileerror',()=>{
                     if(!layer._tileErrorNotified){
                         layer._tileErrorNotified=true;
@@ -1717,7 +1759,7 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
             const rawHref=l.tipo==='GEOJSON'?GEOPORTAL_API_BASE+'/api/layers/'+l.id+'/geojson':(l.tipo==='SHPZIP'?GEOPORTAL_API_BASE+'/api/layers/'+l.id+'/archive':(l.tipo==='WFS'?GEOPORTAL_API_BASE+'/api/layers/'+l.id+'/features?download=1':(l.url||'#')));
             const href=safeExternalUrl(rawHref);
             const ownerActions=l.can_edit?`<button title="Editar camada" onclick="editarCamadaGeodata(${l.id})"><i class="fas fa-pen"></i></button><button class="delete" title="Excluir camada" onclick="excluirCamadaGeodata(${l.id})"><i class="fas fa-trash"></i></button>`:'';
-            const tipoLabel=l.tipo==='TMS'?'TMS / ORTOFOTO':l.tipo;
+            const tipoLabel=['TMS','XYZ','OAM','ORTOFOTO'].includes(l.tipo)?'TMS / OAM · ORTOFOTO':l.tipo;
             return `<div class="geodata-layer-row"><input type="checkbox" ${active?'checked':''} onchange="alternarCamadaGeodata(${l.id},this.checked)" aria-label="Visualizar ${escapeHtml(l.nome)}"><div><strong>${escapeHtml(l.nome)}</strong><small>${escapeHtml(tipoLabel)}${l.abrangencia&&l.abrangencia.length?' · '+escapeHtml(l.abrangencia.join(', ')):''}${l.loadError?' · <span style="color:#dc2626">'+escapeHtml(l.loadError)+'</span>':''}</small></div><div class="layer-manage"><a href="${escapeHtml(href)}" target="_blank" rel="noopener" ${['GEOJSON','SHPZIP'].includes(l.tipo)?'download':''}>${['GEOJSON','SHPZIP'].includes(l.tipo)?'Baixar':'Abrir'}</a>${ownerActions}</div></div>`;
         }).join('');
     }
@@ -1745,7 +1787,7 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
         document.getElementById('geoTipo').value=layer.tipo;document.getElementById('geoTipo').disabled=true;
         document.getElementById('geoNome').value=layer.nome||'';document.getElementById('geoUrl').value=layer.url||'';
         document.getElementById('geoLayerName').value=['WMS','WFS'].includes(layer.tipo)?(layer.nome_camada||''):'';
-        document.getElementById('geoTmsScheme').value=(layer.tipo==='TMS' && String(layer.nome_camada||'').toLowerCase()==='tms')?'tms':'xyz';
+        document.getElementById('geoTmsScheme').value=(['TMS','XYZ','OAM','ORTOFOTO'].includes(layer.tipo) && String(layer.nome_camada||'').toLowerCase()==='tms')?'tms':'xyz';
         document.getElementById('geoAbrangencia').value=(layer.abrangencia||[]).join(', ');
         alternarCamposGeodata();
         if(['GEOJSON','SHPZIP'].includes(layer.tipo)){
@@ -1783,7 +1825,7 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
                 }else{
                     const nomeCamadaVal=['WMS','WFS'].includes(tipo)
                         ? document.getElementById('geoLayerName').value.trim()
-                        : (tipo==='TMS' ? document.getElementById('geoTmsScheme').value : null);
+                        : (['TMS','XYZ','OAM','ORTOFOTO'].includes(tipo) ? document.getElementById('geoTmsScheme').value : null);
                     const payload={nome,tipo,url:document.getElementById('geoUrl').value.trim()||null,nome_camada:nomeCamadaVal||null,abrangencia};
                     result=await apiRequest('/api/layers/'+editingId,{method:'PUT',body:JSON.stringify(payload)});
                 }
@@ -1799,13 +1841,13 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
                 const url=document.getElementById('geoUrl').value.trim();
                 const nome_camada=['WMS','WFS'].includes(tipo)
                     ? document.getElementById('geoLayerName').value.trim()
-                    : (tipo==='TMS' ? document.getElementById('geoTmsScheme').value : null);
+                    : (['TMS','XYZ','OAM','ORTOFOTO'].includes(tipo) ? document.getElementById('geoTmsScheme').value : null);
                 if(!url)throw new Error('Informe a URL do serviço.');
                 if(['WMS','WFS'].includes(tipo)&&!nome_camada)throw new Error('Informe o nome técnico da camada.');
                 const normalized=url.replaceAll('{z}','1').replaceAll('{x}','1').replaceAll('{y}','1').replaceAll('{-y}','1').replaceAll('{TileMatrix}','1').replaceAll('{TileRow}','1').replaceAll('{TileCol}','1');
                 let parsed;try{parsed=new URL(normalized);}catch(_){throw new Error('A URL informada não é válida.');}
                 if(!['http:','https:'].includes(parsed.protocol))throw new Error('A URL deve começar com http:// ou https://.');
-                if(tipo==='TMS'&&!(url.includes('{z}')&&url.includes('{x}')&&(url.includes('{y}')||url.includes('{-y}'))))throw new Error('A URL TMS/ortofoto precisa conter {z}, {x} e {y} (ou {-y}).');
+                if(['TMS','XYZ','OAM','ORTOFOTO'].includes(tipo)&&!(url.includes('{z}')&&url.includes('{x}')&&(url.includes('{y}')||url.includes('{-y}'))))throw new Error('A URL TMS/ortofoto precisa conter {z}, {x} e {y} (ou {-y}).');
                 if(tipo==='WMTS'&&!((url.includes('{TileMatrix}')&&url.includes('{TileRow}')&&url.includes('{TileCol}'))||(['{z}','{x}','{y}'].every(t=>url.includes(t)))))throw new Error('Informe o template REST WMTS com {TileMatrix}, {TileRow}, {TileCol} ou XYZ.');
                 result=await apiRequest('/api/layers',{method:'POST',body:JSON.stringify({nome,tipo,url,nome_camada,abrangencia})});
             }
