@@ -786,6 +786,31 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
     .geodata-oam-info{background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:11px;font-size:13px;line-height:1.5;margin:10px 0 16px;color:#1e3a8a}.geodata-oam-info a{font-weight:700;color:#1d4ed8}
     @media(max-width:700px){.btn-add-geodata{top:12px;right:12px;padding:9px 12px;font-size:12px}.geodata-panel{top:58px;right:10px}.btn-contribuir-flutuante{top:auto!important;bottom:18px!important;right:12px!important}}
 
+
+/* Autenticação e mini-dashboard ComMap */
+.landing-auth-actions{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+.landing-auth-actions button{border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.1);color:#fff;border-radius:8px;padding:10px 14px;font-weight:700;cursor:pointer}
+.landing-auth-actions button.primary{background:var(--color-secondary);border-color:var(--color-secondary)}
+.landing-dashboard{display:none;width:min(1320px,90%);margin:0 auto 22px;background:#fff;border:1px solid var(--color-border);border-radius:12px;padding:16px 20px;box-shadow:var(--shadow-md)}
+.landing-dashboard.show{display:block}
+.dashboard-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px;color:var(--color-primary)}
+.dashboard-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.dashboard-card{padding:14px;border:1px solid var(--color-border);border-radius:9px;background:#f8fafc}
+.dashboard-card strong{display:block;font-size:1.55rem;color:var(--color-primary)}
+.dashboard-card span{font-size:.75rem;color:var(--color-text-light);font-weight:700;text-transform:uppercase}
+.dashboard-states{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
+.dashboard-state{background:#f1f5f9;border:1px solid #e2e8f0;border-radius:7px;padding:6px 9px;font-size:.75rem;color:#334155}
+.dashboard-state b{color:#0f172a}
+.base-owner-actions{display:flex;gap:6px;justify-content:flex-end;padding:0 1rem 12px}
+.base-owner-actions button{border:1px solid var(--color-border);border-radius:6px;padding:6px 9px;background:#fff;cursor:pointer;font-size:.78rem;font-weight:700}
+.geodata-layer-row .layer-manage{display:flex;gap:5px;align-items:center}
+.geodata-layer-row .layer-manage button{border:1px solid #dbe2ea;background:#fff;border-radius:6px;padding:5px 7px;cursor:pointer;color:#334155}
+.geodata-layer-row .layer-manage button.delete{color:#dc2626}
+.geodata-layer-row .layer-manage button:disabled{display:none}
+.admin-dashboard{padding:14px 2rem;border-bottom:1px solid var(--color-border);background:#fff}
+.admin-dashboard h3{margin-bottom:10px;color:var(--color-primary)}
+@media(max-width:700px){.dashboard-cards{grid-template-columns:1fr}.landing-dashboard{width:92%;}.landing-auth-actions{width:100%}}
+
 </style>
 
 </head>
@@ -805,9 +830,12 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
         </div>
         
         <!-- BOTÃO SUPERIOR COMMAP (MOVIDO PARA A TELA INICIAL) -->
-        <a href="https://gpgeo.ufba.br/commap/" target="_blank" class="btn-saiba-mais" title="Visitar o site do ComMap">
-            <i class="fas fa-external-link-alt"></i> Saiba mais sobre o ComMap
-        </a>
+        <div class="landing-auth-actions">
+            <button onclick="abrirModalLoginUsuario()"><i class="fas fa-sign-in-alt"></i> Entrar</button>
+            <button class="primary" onclick="abrirModalCadastroUsuario()"><i class="fas fa-user-plus"></i> Criar conta</button>
+            <button onclick="abrirModalLoginAdmin()"><i class="fas fa-user-shield"></i> Administrador</button>
+            <a href="https://gpgeo.ufba.br/commap/" target="_blank" rel="noopener" class="btn-saiba-mais" title="Visitar o site do ComMap"><i class="fas fa-external-link-alt"></i> Saiba mais</a>
+        </div>
     </header>
     
     <main class="landing-content">
@@ -842,6 +870,10 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
             </button>
         </div>
     </main>
+    <section class="landing-dashboard" id="landingDashboard">
+        <div class="dashboard-head"><div><strong id="landingDashboardTitle">Painel de contribuições</strong><div style="font-size:.8rem;color:#64748b" id="landingDashboardSubtitle">Indicadores da plataforma</div></div><button onclick="sairDaConta()" style="border:0;background:#fee2e2;color:#991b1b;border-radius:7px;padding:8px 12px;font-weight:700;cursor:pointer"><i class="fas fa-sign-out-alt"></i> Sair</button></div>
+        <div id="landingDashboardContent"></div>
+    </section>
 </div>
 
 <!-- ==========================================================================
@@ -867,9 +899,8 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
         </div>
 
         <!-- CADEADO DO LADO DIREITO (ACESSO RESTRITO ADMIN) -->
-        <button class="btn-admin-header" onclick="abrirModalLoginAdmin()" title="Acesso Restrito Admin (Gerenciar Dados)">
-            <i class="fas fa-lock"></i> Restrito
-        </button>
+        <button class="btn-admin-header" id="headerAccountButton" onclick="abrirPainelConta()" title="Conta e painel"><i class="fas fa-user-circle"></i> Minha conta</button>
+        <button class="btn-admin-header" onclick="abrirModalLoginAdmin()" title="Acesso administrativo"><i class="fas fa-lock"></i> Admin</button>
     </div>
 </header>
 
@@ -935,6 +966,33 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
     </div>
 </div>
 
+<div class="modal-overlay" id="userLoginModal">
+  <div class="modal-content user-modal" style="width:460px">
+    <div class="modal-header"><h2><i class="fas fa-user"></i> Acesso ao GeoPortal</h2><button class="btn-close" style="color:white" onclick="fecharModalAuth()"><i class="fas fa-times"></i></button></div>
+    <div class="modal-body user-body">
+      <p style="color:#64748b;font-size:.9rem">Entre com seu e-mail ou CPF e senha.</p>
+      <div class="form-group"><label>E-mail ou CPF</label><input id="userLoginIdentifier" autocomplete="username" placeholder="seu@email.com ou CPF"></div>
+      <div class="form-group"><label>Senha</label><input id="userLoginPassword" type="password" autocomplete="current-password" onkeyup="if(event.key==='Enter') autenticarUsuario()"></div>
+      <button class="btn-submit" onclick="autenticarUsuario()"><i class="fas fa-sign-in-alt"></i> Entrar</button>
+      <p style="text-align:center;font-size:.85rem;color:#64748b">Ainda não possui conta? <a href="#" onclick="fecharModalAuth();abrirModalCadastroUsuario();return false">Cadastre-se aqui</a></p>
+    </div>
+  </div>
+</div>
+<div class="modal-overlay" id="userRegisterModal">
+  <div class="modal-content user-modal" style="width:540px;max-height:92vh">
+    <div class="modal-header"><h2><i class="fas fa-user-plus"></i> Criar conta de usuário</h2><button class="btn-close" style="color:white" onclick="fecharModalAuth()"><i class="fas fa-times"></i></button></div>
+    <div class="modal-body user-body">
+      <p style="color:#64748b;font-size:.88rem">Seus dados cadastrais serão utilizados para identificar a autoria das contribuições.</p>
+      <div class="form-group"><label>Nome completo</label><input id="registerName" autocomplete="name" maxlength="160"></div>
+      <div class="form-group"><label>CPF</label><input id="registerCpf" inputmode="numeric" maxlength="14" placeholder="000.000.000-00"></div>
+      <div class="form-group"><label>E-mail</label><input id="registerEmail" type="email" autocomplete="email"></div>
+      <div class="form-group"><label>Endereço</label><input id="registerAddress" autocomplete="street-address" placeholder="Rua, número, bairro, cidade e UF"></div>
+      <div class="form-group"><label>Senha (mínimo 8 caracteres)</label><input id="registerPassword" type="password" autocomplete="new-password"></div>
+      <button class="btn-submit" onclick="cadastrarUsuario()"><i class="fas fa-check"></i> Criar conta e acessar</button>
+    </div>
+  </div>
+</div>
+
 <!-- ==========================================================================
      MODAL 1: AUTENTICAÇÃO / LOGIN DO ADMINISTRADOR
      ========================================================================== -->
@@ -974,7 +1032,7 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
     <div class="modal-content">
         <div class="modal-header">
             <h2><i class="fas fa-user-shield"></i> Painel Administrador | ComMap-TEC</h2>
-            <button class="btn-close" style="color: white; padding: 0;" onclick="fecharAdmin()"><i class="fas fa-times"></i></button>
+            <div style="display:flex;gap:10px;align-items:center"><button class="btn-sync" onclick="sairDaConta()"><i class="fas fa-sign-out-alt"></i> Sair</button><button class="btn-close" style="color: white; padding: 0;" onclick="fecharAdmin()"><i class="fas fa-times"></i></button></div>
         </div>
         
         <div class="admin-sync-bar">
@@ -984,6 +1042,7 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
             <button class="btn-sync" onclick="sincronizarBanco()"><i class="fas fa-cloud-upload-alt"></i> Sincronizar (Neon DB)</button>
         </div>
 
+        <div class="admin-dashboard"><h3><i class="fas fa-chart-bar"></i> Indicadores gerais da plataforma</h3><div id="adminDashboardContent"></div></div>
         <div class="modal-body">
             <div class="admin-form">
                 <h3 id="formTitleAdmin" style="color: var(--color-primary); border-bottom: 2px solid var(--color-border); padding-bottom: 0.8rem;"><i class="fas fa-plus-circle"></i> Inserir / Editar Base</h3>
@@ -1083,11 +1142,13 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
     <div class="modal-header"><h2><i class="fas fa-layer-group"></i> Adicionar dado geoespacial</h2><button class="btn-close" style="color:white;padding:0" onclick="fecharModalGeodata()"><i class="fas fa-times"></i></button></div>
     <div class="modal-body user-body">
       <p class="geodata-help">Os dados adicionados ficam registrados no banco Neon e disponíveis para todos os usuários do GeoPortal.</p>
-      <div class="form-group"><label>Tipo de dado</label><select id="geoTipo" onchange="alternarCamposGeodata()"><option value="GEOJSON">Arquivo GeoJSON (.geojson / .json)</option><option value="WMS">Serviço WMS</option><option value="WFS">Serviço WFS</option><option value="OAM">Ortofoto OpenAerialMap (XYZ)</option></select></div>
+      <div class="form-group"><label>Tipo de dado</label><select id="geoTipo" onchange="alternarCamposGeodata()"><option value="GEOJSON">Arquivo GeoJSON (.geojson / .json)</option><option value="SHPZIP">Shapefile compactado (.zip)</option><option value="WMS">Serviço WMS</option><option value="WFS">Serviço WFS</option><option value="TMS">Tiles TMS</option><option value="WMTS">Serviço WMTS</option><option value="XYZ">Tiles XYZ / ortofoto</option><option value="ORTOFOTO">Ortofoto (tiles XYZ)</option><option value="OAM">OpenAerialMap (XYZ)</option></select></div>
       <div class="form-group"><label>Nome para exibição</label><input id="geoNome" type="text" placeholder="Ex.: Ortofoto do território / Limites de assentamentos"></div>
-      <div class="form-group" id="geoFileGroup"><label>Arquivo GeoJSON (máximo 8 MB)</label><input id="geoFile" type="file" accept=".geojson,.json,application/geo+json,application/json"></div>
+      <div class="form-group" id="geoFileGroup"><label>Arquivo geoespacial</label><input id="geoFile" type="file" accept=".geojson,.json,.zip,application/geo+json,application/json,application/zip"><small id="geoFileHelp" style="color:#64748b">GeoJSON até 8 MB ou Shapefile ZIP até 25 MB.</small></div>
       <div class="form-group" id="geoUrlGroup" style="display:none"><label id="geoUrlLabel">URL do serviço</label><input id="geoUrl" type="url" placeholder="https://servidor/ows"></div>
       <div class="form-group" id="geoLayerGroup" style="display:none"><label>Nome técnico da camada (WMS: layers / WFS: typeName)</label><input id="geoLayerName" type="text" placeholder="workspace:nome_da_camada"></div>
+      <div class="form-group"><label>Abrangência (UFs separadas por vírgula)</label><input id="geoAbrangencia" type="text" placeholder="BA, SE ou BR"></div>
+      <input type="hidden" id="geoEditId">
       <div class="geodata-oam-info" id="geoOamHelp" style="display:none"><i class="fas fa-external-link-alt"></i> Busque uma ortofoto no <a href="https://map.openaerialmap.org/" target="_blank" rel="noopener">OpenAerialMap</a>, copie a URL XYZ do serviço e cole aqui. A URL precisa conter {z}, {x} e {y}.</div>
       <button class="btn-submit" onclick="salvarCamadaGeodata()"><i class="fas fa-cloud-upload-alt"></i> Salvar e disponibilizar camada</button>
     </div>
@@ -1097,6 +1158,7 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
 <div id="toast-container" class="toast-container"></div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/shpjs@latest/dist/shp.min.js"></script>
 <script>
     /**
      * ==========================================================================
@@ -1104,6 +1166,7 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
      * ==========================================================================
      */
     function entrarNoApp() {
+        if (!currentUser) { abrirModalLoginUsuario(); return; }
         const landing = document.getElementById('landing-page');
         landing.classList.add('landing-hidden');
         
@@ -1372,6 +1435,9 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
 
     let bancoDeDados = [];
     let adminAutenticado = false;
+    let currentUser = null;
+    let baseEditingId = null;
+    let geoLayerEditingId = null;
 
     // API central hospedada no Render. O frontend pode ser servido pelo
     // próprio Render ou pelo GitHub Pages sem precisar alterar as rotas.
@@ -1425,13 +1491,19 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
     const googleSat = L.tileLayer('https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}', { maxZoom: 21, attribution: '© Google' });
     const googleHybrid = L.tileLayer('https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}', { maxZoom: 21, attribution: '© Google' });
     const osmBase = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap contributors' });
-    googleSat.addTo(map);
     const mapasBaseGeoPortal = {googleSat, googleHybrid, osmBase};
+    let mapaBaseAtual = 'googleSat';
+    try { mapaBaseAtual = localStorage.getItem('commap_mapa_base') || 'googleSat'; } catch (_) {}
+    (mapasBaseGeoPortal[mapaBaseAtual] || googleSat).addTo(map);
+    const seletorMapaBase = document.getElementById('geoBasemapSelect');
+    if (seletorMapaBase) seletorMapaBase.value = mapasBaseGeoPortal[mapaBaseAtual] ? mapaBaseAtual : 'googleSat';
     function alterarMapaBase(tipo){
         Object.entries(mapasBaseGeoPortal).forEach(([key, layer]) => {
             if(map.hasLayer(layer)) map.removeLayer(layer);
         });
-        (mapasBaseGeoPortal[tipo] || googleSat).addTo(map);
+        mapaBaseAtual = mapasBaseGeoPortal[tipo] ? tipo : 'googleSat';
+        mapasBaseGeoPortal[mapaBaseAtual].addTo(map);
+        try { localStorage.setItem('commap_mapa_base', mapaBaseAtual); } catch (_) {}
     }
 
     const coordControl = L.control({position: 'bottomright'});
@@ -1452,18 +1524,27 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
     let camadasGeodata = [];
     const camadasLeaflet = new Map();
     const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const safeExternalUrl = value => { try { const u=new URL(String(value||'')); return ['http:','https:'].includes(u.protocol)?u.href:'#'; } catch (_) { return '#'; } };
 
     function toggleGerenciadorCamadas(){
         const panel=document.getElementById('geodataPanel');
         panel.classList.toggle('open');
         if(panel.classList.contains('open')) carregarCamadasGeodata();
     }
-    function abrirGerenciadorCamadas(){
-        document.getElementById('geodataPanel').classList.add('open');
-        carregarCamadasGeodata();
-    }
+    function abrirGerenciadorCamadas(){document.getElementById('geodataPanel').classList.add('open');carregarCamadasGeodata();}
     function abrirModalGeodata(){
+        if(!currentUser){abrirModalLoginUsuario();showToast('Entre na sua conta para cadastrar dados geoespaciais.','info');return;}
+        geoLayerEditingId=null;
+        document.getElementById('geoEditId').value='';
+        document.getElementById('geoTipo').disabled=false;
         document.getElementById('geoTipo').value='GEOJSON';
+        document.getElementById('geoNome').value='';
+        document.getElementById('geoUrl').value='';
+        document.getElementById('geoLayerName').value='';
+        document.getElementById('geoAbrangencia').value='';
+        document.getElementById('geoFile').value='';
+        document.querySelector('#geodataModal .modal-header h2').innerHTML='<i class="fas fa-layer-group"></i> Adicionar dado geoespacial';
+        document.querySelector('#geodataModal .btn-submit').innerHTML='<i class="fas fa-cloud-upload-alt"></i> Salvar e disponibilizar camada';
         alternarCamposGeodata();
         document.getElementById('geodataModal').style.display='flex';
     }
@@ -1471,18 +1552,26 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
     function fecharModalGeodata(){document.getElementById('geodataModal').style.display='none';}
     function alternarCamposGeodata(){
         const tipo=document.getElementById('geoTipo').value;
-        document.getElementById('geoFileGroup').style.display=tipo==='GEOJSON'?'block':'none';
-        document.getElementById('geoUrlGroup').style.display=tipo==='GEOJSON'?'none':'block';
+        const isFile=['GEOJSON','SHPZIP'].includes(tipo);
+        document.getElementById('geoFileGroup').style.display=isFile?'block':'none';
+        document.getElementById('geoUrlGroup').style.display=isFile?'none':'block';
         document.getElementById('geoLayerGroup').style.display=['WMS','WFS'].includes(tipo)?'block':'none';
-        document.getElementById('geoOamHelp').style.display=tipo==='OAM'?'block':'none';
-        document.getElementById('geoUrlLabel').textContent=tipo==='OAM'?'URL XYZ da ortofoto':'URL do serviço';
-        document.getElementById('geoUrl').placeholder=tipo==='OAM'?'https://.../{z}/{x}/{y}.png':'https://servidor/ows';
+        document.getElementById('geoOamHelp').style.display=['OAM','ORTOFOTO','XYZ','TMS'].includes(tipo)?'block':'none';
+        document.getElementById('geoUrlLabel').textContent=tipo==='TMS'?'URL do serviço TMS':(tipo==='WMTS'?'URL/template WMTS':'URL XYZ / serviço');
+        document.getElementById('geoUrl').placeholder=tipo==='WMTS'?'https://servidor/{TileMatrix}/{TileRow}/{TileCol}.png':'https://servidor/{z}/{x}/{y}.png';
+        document.getElementById('geoFileHelp').textContent=tipo==='SHPZIP'?'ZIP contendo .shp, .shx e .dbf (máximo 25 MB).':'GeoJSON até 8 MB.';
+        document.getElementById('geoFile').accept=tipo==='SHPZIP'?'.zip,application/zip':'.geojson,.json,application/geo+json,application/json';
     }
     async function carregarCamadasGeodata(){
         try{
-            const result=await apiRequest('/api/layers'); camadasGeodata=result.layers||[];
-            renderizarListaCamadasGeodata();
-            for(const layer of camadasGeodata){if(!camadasLeaflet.has(layer.id)) await criarLayerLeaflet(layer);}
+            const result=await apiRequest('/api/layers');
+            camadasGeodata=result.layers||[];
+            // Carregamento sob demanda: WFS e arquivos grandes só são baixados quando o usuário marca a caixa.
+            // Remove referências locais de camadas excluídas no servidor.
+            const idsAtuais=new Set(camadasGeodata.map(x=>x.id));
+            for(const [id,leafletLayer] of camadasLeaflet.entries()){
+                if(!idsAtuais.has(id)){if(map.hasLayer(leafletLayer))map.removeLayer(leafletLayer);camadasLeaflet.delete(id);}
+            }
             renderizarListaCamadasGeodata();
         }catch(e){document.getElementById('geodataLayerList').innerHTML='<small>Não foi possível carregar as camadas: '+escapeHtml(e.message)+'</small>';}
     }
@@ -1491,82 +1580,118 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
             let leafletLayer;
             if(layer.tipo==='GEOJSON'){
                 const data=await apiRequest('/api/layers/'+layer.id+'/data');
-                leafletLayer=L.geoJSON(data,{style:{color:'#f59e0b',weight:2,fillOpacity:.18},pointToLayer:(f,ll)=>L.circleMarker(ll,{radius:6,color:'#b45309',fillColor:'#f59e0b',fillOpacity:.8}),onEachFeature:(feature,featureLayer)=>{const props=feature.properties||{};const rows=Object.entries(props).slice(0,30).map(([k,v])=>'<div><b>'+escapeHtml(k)+':</b> '+escapeHtml(typeof v==='object'?JSON.stringify(v):v)+'</div>').join('');if(rows)featureLayer.bindPopup('<div style="max-height:220px;overflow:auto;font-size:12px">'+rows+'</div>');}});
+                leafletLayer=L.geoJSON(data,{style:{color:'#f59e0b',weight:2,fillOpacity:.18},pointToLayer:(f,ll)=>L.circleMarker(ll,{radius:6,color:'#b45309',fillColor:'#f59e0b',fillOpacity:.8}),onEachFeature:popupFeature});
+            }else if(layer.tipo==='SHPZIP'){
+                if(typeof shp!=='function') throw new Error('Biblioteca de leitura Shapefile não carregada.');
+                const response=await fetch(GEOPORTAL_API_BASE+'/api/layers/'+layer.id+'/archive',{credentials:'include'});
+                if(!response.ok) throw new Error('Não foi possível baixar o Shapefile armazenado.');
+                const geo=await shp(await response.arrayBuffer());
+                const geoLayers=Array.isArray(geo)?geo:(geo&&geo.type? [geo] : Object.values(geo||{}));
+                leafletLayer=L.featureGroup(geoLayers.filter(g=>g&&g.type).map(g=>L.geoJSON(g,{style:{color:'#0f766e',weight:2,fillOpacity:.16},pointToLayer:(f,ll)=>L.circleMarker(ll,{radius:5,color:'#0f766e'}),onEachFeature:popupFeature})));
             }else if(layer.tipo==='WMS'){
                 leafletLayer=L.tileLayer.wms(GEOPORTAL_API_BASE+'/api/layers/'+layer.id+'/wms',{layers:layer.nome_camada,format:'image/png',transparent:true,version:'1.1.1',attribution:'WMS · serviço externo via GeoPortal'});
-                leafletLayer.on('tileerror',()=>{layer.loadError='O servidor WMS não respondeu aos pedidos de imagem. Confira a URL, o nome técnico da camada e a disponibilidade do serviço.';renderizarListaCamadasGeodata();});
-            }else if(layer.tipo==='OAM'){
-                if(!layer.url.includes('{z}')||!layer.url.includes('{x}')||!layer.url.includes('{y}')) throw new Error('URL XYZ precisa conter {z}, {x} e {y}.');
-                leafletLayer=L.tileLayer(layer.url,{maxZoom:22,attribution:'© OpenAerialMap'});
             }else if(layer.tipo==='WFS'){
                 const data=await apiRequest('/api/layers/'+layer.id+'/features');
-                leafletLayer=L.geoJSON(data,{style:{color:'#7c3aed',weight:2,fillOpacity:.15},pointToLayer:(f,ll)=>L.circleMarker(ll,{radius:5,color:'#6d28d9'}),onEachFeature:(feature,featureLayer)=>{const props=feature.properties||{};const rows=Object.entries(props).slice(0,30).map(([k,v])=>'<div><b>'+escapeHtml(k)+':</b> '+escapeHtml(typeof v==='object'?JSON.stringify(v):v)+'</div>').join('');if(rows)featureLayer.bindPopup('<div style="max-height:220px;overflow:auto;font-size:12px">'+rows+'</div>');}});
+                leafletLayer=L.geoJSON(data,{style:{color:'#7c3aed',weight:2,fillOpacity:.15},pointToLayer:(f,ll)=>L.circleMarker(ll,{radius:5,color:'#6d28d9'}),onEachFeature:popupFeature});
+            }else if(['TMS','XYZ','OAM','ORTOFOTO'].includes(layer.tipo)){
+                if(!layer.url.includes('{z}')||!layer.url.includes('{x}')||!layer.url.includes('{y}')) throw new Error('A URL de tiles precisa conter {z}, {x} e {y}.');
+                leafletLayer=L.tileLayer(layer.url,{maxZoom:23,tms:layer.tipo==='TMS',attribution:layer.tipo==='OAM'?'© OpenAerialMap':'Tiles · serviço externo'});
+            }else if(layer.tipo==='WMTS'){
+                let template=layer.url.replaceAll('{TileMatrix}','{z}').replaceAll('{TileRow}','{y}').replaceAll('{TileCol}','{x}');
+                if(!template.includes('{z}')||!template.includes('{x}')||!template.includes('{y}')) throw new Error('O WMTS deve usar URL REST com {TileMatrix}, {TileRow} e {TileCol}, ou template XYZ.');
+                leafletLayer=L.tileLayer(template,{maxZoom:23,attribution:'WMTS · serviço externo'});
             }
-            if(leafletLayer){camadasLeaflet.set(layer.id,leafletLayer); leafletLayer.addTo(map);}
-        }catch(e){console.warn('Camada '+layer.id+':',e); layer.loadError=e.message;}
+            if(leafletLayer){camadasLeaflet.set(layer.id,leafletLayer);}
+        }catch(e){console.warn('Camada '+layer.id+':',e);layer.loadError=e.message;}
+    }
+    function popupFeature(feature,featureLayer){
+        const props=feature.properties||{};
+        const rows=Object.entries(props).slice(0,30).map(([k,v])=>'<div><b>'+escapeHtml(k)+':</b> '+escapeHtml(typeof v==='object'?JSON.stringify(v):v)+'</div>').join('');
+        if(rows)featureLayer.bindPopup('<div style="max-height:220px;overflow:auto;font-size:12px">'+rows+'</div>');
     }
     function renderizarListaCamadasGeodata(){
         const el=document.getElementById('geodataLayerList');
         if(!camadasGeodata.length){el.innerHTML='<small>Nenhuma camada adicional cadastrada. Use o botão acima para adicionar.</small>';return;}
         el.innerHTML=camadasGeodata.map(l=>{
             const active=camadasLeaflet.has(l.id)&&map.hasLayer(camadasLeaflet.get(l.id));
-            const href=l.tipo==='GEOJSON'?GEOPORTAL_API_BASE+'/api/layers/'+l.id+'/geojson':(l.tipo==='WFS'?GEOPORTAL_API_BASE+'/api/layers/'+l.id+'/features?download=1':(l.tipo==='WMS'?l.url+(l.url.includes('?')?'&':'?')+'service=WMS&request=GetCapabilities':l.url));
-            return `<div class="geodata-layer-row"><input type="checkbox" ${active?'checked':''} onchange="alternarCamadaGeodata(${l.id},this.checked)" aria-label="Ligar ou desligar ${escapeHtml(l.nome)}"><div><strong>${escapeHtml(l.nome)}</strong><small>${escapeHtml(l.tipo)}${l.loadError?' · '+escapeHtml(l.loadError):''}</small></div><a href="${escapeHtml(href)}" target="_blank" rel="noopener" ${l.tipo==='GEOJSON'?'download':''}>${l.tipo==='GEOJSON'?'Baixar':'Abrir'}</a></div>`;
+            const href=l.tipo==='GEOJSON'?GEOPORTAL_API_BASE+'/api/layers/'+l.id+'/geojson':(l.tipo==='SHPZIP'?GEOPORTAL_API_BASE+'/api/layers/'+l.id+'/archive':(l.tipo==='WFS'?GEOPORTAL_API_BASE+'/api/layers/'+l.id+'/features?download=1':(l.url||'#')));
+            const ownerActions=l.can_edit?`<button title="Editar metadados" onclick="editarCamadaGeodata(${l.id})"><i class="fas fa-pen"></i></button><button class="delete" title="Excluir camada" onclick="excluirCamadaGeodata(${l.id})"><i class="fas fa-trash"></i></button>`:'';
+            return `<div class="geodata-layer-row"><input type="checkbox" ${active?'checked':''} onchange="alternarCamadaGeodata(${l.id},this.checked)" aria-label="Visualizar ${escapeHtml(l.nome)}"><div><strong>${escapeHtml(l.nome)}</strong><small>${escapeHtml(l.tipo)}${l.abrangencia&&l.abrangencia.length?' · '+escapeHtml(l.abrangencia.join(', ')):''}${l.loadError?' · '+escapeHtml(l.loadError):''}</small></div><div class="layer-manage"><a href="${escapeHtml(href)}" target="_blank" rel="noopener" ${['GEOJSON','SHPZIP'].includes(l.tipo)?'download':''}>${['GEOJSON','SHPZIP'].includes(l.tipo)?'Baixar':'Abrir'}</a>${ownerActions}</div></div>`;
         }).join('');
     }
     async function alternarCamadaGeodata(id,enabled){
-        let l=camadasLeaflet.get(id);
-        if(!l){const meta=camadasGeodata.find(x=>x.id===id);if(meta) await criarLayerLeaflet(meta);l=camadasLeaflet.get(id);}
-        if(!l)return;
-        if(enabled)l.addTo(map);else map.removeLayer(l);
+        let layer=camadasLeaflet.get(id);
+        if(!layer){const meta=camadasGeodata.find(x=>x.id===id);if(meta){await criarLayerLeaflet(meta);layer=camadasLeaflet.get(id);}}
+        if(!layer){renderizarListaCamadasGeodata();showToast('Não foi possível preparar esta camada para visualização.','error');return;}
+        if(enabled)layer.addTo(map);else map.removeLayer(layer);
         renderizarListaCamadasGeodata();
+    }
+    function editarCamadaGeodata(id){
+        const layer=camadasGeodata.find(x=>x.id===id);if(!layer||!layer.can_edit)return;
+        geoLayerEditingId=id;document.getElementById('geoEditId').value=id;
+        document.getElementById('geoTipo').value=layer.tipo;document.getElementById('geoTipo').disabled=true;
+        document.getElementById('geoNome').value=layer.nome||'';document.getElementById('geoUrl').value=layer.url||'';
+        document.getElementById('geoLayerName').value=layer.nome_camada||'';document.getElementById('geoAbrangencia').value=(layer.abrangencia||[]).join(', ');
+        alternarCamposGeodata();
+        if(['GEOJSON','SHPZIP'].includes(layer.tipo)){
+            document.getElementById('geoFileGroup').style.display='block';
+            document.getElementById('geoFileHelp').textContent='Opcional: selecione uma nova versão para substituir o arquivo atual. Se deixar vazio, o arquivo será mantido.';
+        }
+        document.querySelector('#geodataModal .modal-header h2').innerHTML='<i class="fas fa-edit"></i> Atualizar dado geoespacial';
+        document.querySelector('#geodataModal .btn-submit').innerHTML='<i class="fas fa-save"></i> Salvar alterações';
+        document.getElementById('geodataModal').style.display='flex';
+    }
+    async function excluirCamadaGeodata(id){
+        const layer=camadasGeodata.find(x=>x.id===id);if(!layer||!layer.can_edit)return;
+        if(!confirm(`Excluir definitivamente a camada "${layer.nome}"?`))return;
+        try{await apiRequest('/api/layers/'+id,{method:'DELETE'});const leafletLayer=camadasLeaflet.get(id);if(leafletLayer&&map.hasLayer(leafletLayer))map.removeLayer(leafletLayer);camadasLeaflet.delete(id);await carregarCamadasGeodata();showToast('Camada excluída com sucesso.','success');}
+        catch(e){showToast(e.message||'Não foi possível excluir a camada.','error');}
     }
     async function salvarCamadaGeodata(){
         const btn=document.querySelector('#geodataModal .btn-submit');
         const tipo=document.getElementById('geoTipo').value;
         const nome=document.getElementById('geoNome').value.trim();
-        if(!nome){showToast('Informe o nome da camada.','error');document.getElementById('geoNome').focus();return;}
-        const originalHtml=btn.innerHTML;
-        btn.disabled=true;
-        btn.innerHTML='<i class="fas fa-spinner fa-spin"></i> Salvando camada...';
+        const abrangencia=document.getElementById('geoAbrangencia').value.trim();
+        if(!nome){showToast('Informe o nome do dado.','error');document.getElementById('geoNome').focus();return;}
+        const originalHtml=btn.innerHTML;btn.disabled=true;btn.innerHTML='<i class="fas fa-spinner fa-spin"></i> Salvando...';
         try{
             let result;
-            if(tipo==='GEOJSON'){
+            if(geoLayerEditingId){
+                const editingId=geoLayerEditingId;
                 const file=document.getElementById('geoFile').files[0];
-                if(!file) throw new Error('Selecione um arquivo GeoJSON.');
-                if(file.size>8*1024*1024) throw new Error('O arquivo ultrapassa o limite de 8 MB.');
-                const fd=new FormData();fd.append('file',file);fd.append('nome',nome);
-                const response=await fetch(GEOPORTAL_API_BASE+'/api/layers/geojson',{method:'POST',credentials:'include',body:fd});
-                result=await response.json().catch(()=>({}));
-                if(!response.ok) throw new Error(result.error||`Falha no envio do GeoJSON (HTTP ${response.status}).`);
+                if(['GEOJSON','SHPZIP'].includes(tipo)&&file){
+                    const fd=new FormData();fd.append('file',file);fd.append('nome',nome);fd.append('abrangencia',abrangencia);
+                    const response=await fetch(GEOPORTAL_API_BASE+'/api/layers/'+editingId+'/file',{method:'PUT',credentials:'include',body:fd});
+                    result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||`Falha ao atualizar arquivo (HTTP ${response.status}).`);
+                }else{
+                    const payload={nome,tipo,url:document.getElementById('geoUrl').value.trim()||null,nome_camada:document.getElementById('geoLayerName').value.trim()||null,abrangencia};
+                    result=await apiRequest('/api/layers/'+editingId,{method:'PUT',body:JSON.stringify(payload)});
+                }
+                const oldLayer=camadasLeaflet.get(editingId);if(oldLayer&&map.hasLayer(oldLayer))map.removeLayer(oldLayer);camadasLeaflet.delete(editingId);
+            }else if(tipo==='GEOJSON'||tipo==='SHPZIP'){
+                const file=document.getElementById('geoFile').files[0];if(!file)throw new Error('Selecione o arquivo para envio.');
+                const max=tipo==='GEOJSON'?8*1024*1024:25*1024*1024;if(file.size>max)throw new Error('O arquivo ultrapassa o limite permitido.');
+                const fd=new FormData();fd.append('file',file);fd.append('nome',nome);fd.append('abrangencia',abrangencia);
+                const endpoint=tipo==='GEOJSON'?'/api/layers/geojson':'/api/layers/shapefile';
+                const response=await fetch(GEOPORTAL_API_BASE+endpoint,{method:'POST',credentials:'include',body:fd});
+                result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||`Falha no envio (HTTP ${response.status}).`);
             }else{
-                const url=document.getElementById('geoUrl').value.trim();
-                const nome_camada=document.getElementById('geoLayerName').value.trim();
-                if(!url) throw new Error('Informe a URL do serviço.');
-                const normalizedUrl=url.replaceAll('{z}','1').replaceAll('{x}','1').replaceAll('{y}','1');
-                let parsed;
-                try{parsed=new URL(normalizedUrl);}catch(_){throw new Error('A URL informada não é válida. Confira o endereço completo.');}
-                if(!['http:','https:'].includes(parsed.protocol)) throw new Error('A URL deve começar com http:// ou https://.');
-                if(tipo==='OAM' && !(['{z}','{x}','{y}'].every(token=>url.includes(token)))) throw new Error('A URL XYZ precisa conter exatamente os marcadores {z}, {x} e {y}.');
-                if(['WMS','WFS'].includes(tipo) && !nome_camada) throw new Error('Informe o nome técnico da camada.');
-                result=await apiRequest('/api/layers',{method:'POST',body:JSON.stringify({nome,tipo,url,nome_camada})});
+                const url=document.getElementById('geoUrl').value.trim();const nome_camada=document.getElementById('geoLayerName').value.trim();
+                if(!url)throw new Error('Informe a URL do serviço.');
+                if(['WMS','WFS'].includes(tipo)&&!nome_camada)throw new Error('Informe o nome técnico da camada.');
+                const normalized=url.replaceAll('{z}','1').replaceAll('{x}','1').replaceAll('{y}','1').replaceAll('{TileMatrix}','1').replaceAll('{TileRow}','1').replaceAll('{TileCol}','1');
+                let parsed;try{parsed=new URL(normalized);}catch(_){throw new Error('A URL informada não é válida.');}
+                if(!['http:','https:'].includes(parsed.protocol))throw new Error('A URL deve começar com http:// ou https://.');
+                if(['TMS','XYZ','OAM','ORTOFOTO'].includes(tipo)&&!['{z}','{x}','{y}'].every(t=>url.includes(t)))throw new Error('A URL XYZ/TMS precisa conter {z}, {x} e {y}.');
+                if(tipo==='WMTS'&&!((url.includes('{TileMatrix}')&&url.includes('{TileRow}')&&url.includes('{TileCol}'))||(['{z}','{x}','{y}'].every(t=>url.includes(t)))))throw new Error('Informe o template REST WMTS com {TileMatrix}, {TileRow}, {TileCol} ou XYZ.');
+                result=await apiRequest('/api/layers',{method:'POST',body:JSON.stringify({nome,tipo,url,nome_camada,abrangencia})});
             }
-            if(!result || !result.id) throw new Error((result&&result.error)||'O servidor não confirmou o cadastro da camada.');
-            document.getElementById('geoNome').value='';
-            document.getElementById('geoUrl').value='';
-            document.getElementById('geoLayerName').value='';
-            document.getElementById('geoFile').value='';
-            fecharModalGeodata();
-            await carregarCamadasGeodata();
-            abrirGerenciadorCamadas();
-            showToast('Camada salva no banco Neon e disponibilizada para os usuários!','success');
-        }catch(e){
-            console.error('Erro ao salvar camada geoespacial:',e);
-            showToast(e.message||'Erro ao salvar camada. Verifique a conexão com o servidor.','error');
-        }finally{
-            btn.disabled=false;
-            btn.innerHTML=originalHtml;
-        }
+            if(!geoLayerEditingId&&(!result||!result.id))throw new Error((result&&result.error)||'O servidor não confirmou o cadastro.');
+            const wasEditing=!!geoLayerEditingId;
+            fecharModalGeodata();await carregarCamadasGeodata();await atualizarDashboard();abrirGerenciadorCamadas();showToast(wasEditing?'Dado atualizado com sucesso.':'Dado salvo no banco e compartilhado com a comunidade.','success');
+            geoLayerEditingId=null;
+        }catch(e){console.error('Erro ao salvar camada:',e);showToast(e.message||'Erro ao salvar camada.','error');}
+        finally{btn.disabled=false;btn.innerHTML=originalHtml;document.getElementById('geoTipo').disabled=false;}
     }
     carregarCamadasGeodata();
 
@@ -1647,8 +1772,8 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
                 
                 let tooltipContent = `
                     <div style="text-align:center; font-family:'Segoe UI', sans-serif;">
-                        <strong style="color:var(--color-primary); font-size:14px;">${base.nomeBase}</strong><br>
-                        <span style="font-size:12px; color:var(--color-text-light);"><i class="fas fa-university"></i> ${base.instituicao}</span><br>
+                        <strong style="color:var(--color-primary); font-size:14px;">${escapeHtml(base.nomeBase)}</strong><br>
+                        <span style="font-size:12px; color:var(--color-text-light);"><i class="fas fa-university"></i> ${escapeHtml(base.instituicao)}</span><br>
                         <hr style="margin:5px 0; border:0; border-top:1px solid #eee;">
                         <button onclick="abrirDadosEstado('${base.abrangencia[0]}')" style="background:var(--color-secondary); color:white; border:none; padding:5px 10px; border-radius:4px; cursor:pointer; font-size:12px; font-weight:bold; margin-top:5px;">Ver Base no Painel</button>
                     </div>
@@ -1670,7 +1795,7 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
         const painel = document.getElementById('painel-dados');
         const containerResultados = document.getElementById('lista-resultados');
         
-        document.getElementById('estado-titulo').innerHTML = `<i class="fas fa-map"></i> ${titulo}`;
+        document.getElementById('estado-titulo').innerHTML = `<i class="fas fa-map"></i> ${escapeHtml(titulo)}`;
         document.getElementById('filtroPainel').value = '';
         
         let totalBases = dadosFiltrados.length;
@@ -1709,14 +1834,14 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
                         <tr class="layer-row">
                             <td class="layer-name">
                                 <i class="fas ${iconClass} layer-icon"></i> 
-                                <span class="txt-nome-camada">${camada.nome}</span>
+                                <span class="txt-nome-camada">${escapeHtml(camada.nome)}</span>
                             </td>
-                            <td><span class="badge ${badgeClass} txt-formato-camada">${camada.formato}</span></td>
+                            <td><span class="badge ${badgeClass} txt-formato-camada">${escapeHtml(camada.formato)}</span></td>
                             <td class="layer-actions">
-                                <button class="btn-icon copy-btn" onclick="copiarLink('${camada.link}')" title="Copiar Endereço">
+                                <button class="btn-icon copy-btn" data-link="${escapeHtml(safeExternalUrl(camada.link))}" onclick="copiarLink(this.dataset.link)" title="Copiar Endereço">
                                     <i class="fas fa-copy"></i>
                                 </button>
-                                <a href="${camada.link}" target="_blank" class="btn-action" title="Acessar / Download">
+                                <a href="${escapeHtml(safeExternalUrl(camada.link))}" target="_blank" rel="noopener noreferrer" class="btn-action" title="Acessar / Download">
                                     <i class="fas fa-cloud-download-alt"></i> Acessar
                                 </a>
                             </td>
@@ -1733,8 +1858,8 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
                             <div class="acc-title-area">
                                 <div class="acc-icon">${accIconHTML}</div>
                                 <div class="acc-text">
-                                    <h3>${base.nomeBase}</h3>
-                                    <span><i class="fas fa-university"></i> ${base.instituicao} | Cob: ${base.abrangencia.join(', ')}</span>
+                                    <h3>${escapeHtml(base.nomeBase)}</h3>
+                                    <span><i class="fas fa-university"></i> ${escapeHtml(base.instituicao)} | Cob: ${escapeHtml((base.abrangencia||[]).join(', '))}</span>
                                 </div>
                             </div>
                             <div class="acc-meta">
@@ -1755,6 +1880,7 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
                                     <tbody>${linhasCamadas}</tbody>
                                 </table>
                             </div>
+                            ${(currentUser && (currentUser.role==='admin' || (base.owner_user_id && base.owner_user_id===currentUser.id))) ? `<div class="base-owner-actions"><button onclick="editarBasePropria(${base.id})"><i class="fas fa-edit"></i> Editar meu dado</button><button onclick="excluirBasePropria(${base.id})" style="color:#dc2626"><i class="fas fa-trash"></i> Excluir</button></div>` : ''}
                         </div>
                     </div>
                 `;
@@ -1862,6 +1988,7 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
      * ==========================================================================
      */
     function toggleModoEtiqueta() {
+        if(!currentUser){abrirModalLoginUsuario();showToast('Entre na sua conta para compartilhar dados.','info');return;}
         modoAdicionarEtiqueta = !modoAdicionarEtiqueta;
         const btn = document.getElementById('btnToggleEtiqueta');
         const mapaContainer = document.getElementById('map');
@@ -1886,6 +2013,9 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
     }
 
     function abrirModalUsuario(nomeEstado, sigla, lat, lng) {
+        baseEditingId = null;
+        document.querySelector('#userModal .modal-header h2').innerHTML='<i class="fas fa-map-pin"></i> Cadastrar Nova Base (Etiqueta)';
+        document.querySelector('#userModal .btn-submit').innerHTML='<i class="fas fa-paper-plane"></i> Publicar Ponto de Dado';
         document.getElementById('userModal').style.display = 'flex';
         
         document.getElementById('userEstadoDisplay').value = `${nomeEstado} (${sigla})`;
@@ -1901,6 +2031,28 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
 
     function fecharModalUsuario() {
         document.getElementById('userModal').style.display = 'none';
+        baseEditingId = null;
+    }
+
+    function editarBasePropria(id) {
+        const base=bancoDeDados.find(x=>x.id===id);if(!base)return;
+        baseEditingId=id;
+        document.getElementById('userModal').style.display='flex';
+        document.getElementById('userEstadoDisplay').value=(base.abrangencia||[]).join(', ');
+        document.getElementById('userSigla').value=(base.abrangencia||[])[0]||'';
+        document.getElementById('userLat').value=(base.coordenadas||[])[0]||'';
+        document.getElementById('userLng').value=(base.coordenadas||[])[1]||'';
+        document.getElementById('userInstituicao').value=base.instituicao||'';
+        document.getElementById('userNomeBase').value=base.nomeBase||'';
+        const c=(base.camadas||[])[0]||{};document.getElementById('userFormato').value=c.formato||'Outro';document.getElementById('userLink').value=c.link||'';
+        document.querySelector('#userModal .modal-header h2').innerHTML='<i class="fas fa-edit"></i> Atualizar meu dado';
+        document.querySelector('#userModal .btn-submit').innerHTML='<i class="fas fa-save"></i> Salvar atualização';
+    }
+
+    async function excluirBasePropria(id) {
+        const base=bancoDeDados.find(x=>x.id===id);if(!base||!confirm(`Excluir seu dado "${base.nomeBase}"?`))return;
+        try{await apiRequest('/api/bases/'+id,{method:'DELETE'});await carregarBanco();if(baseAtualFiltro.length)abrirDadosEstado((base.abrangencia||[])[0]||'BR');showToast('Seu dado foi excluído.','success');}
+        catch(e){showToast(e.message||'Não foi possível excluir.','error');}
     }
 
     function salvarEtiquetaUsuario() {
@@ -1932,11 +2084,15 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
             ]
         };
 
-        apiRequest('/api/bases/user', { method: 'POST', body: JSON.stringify(novaBaseUsuario) })
+        const endpoint = baseEditingId ? `/api/bases/${baseEditingId}` : '/api/bases/user';
+        const method = baseEditingId ? 'PUT' : 'POST';
+        apiRequest(endpoint, { method, body: JSON.stringify(novaBaseUsuario) })
             .then(async () => {
                 await carregarBanco();
+                await atualizarDashboard();
                 fecharModalUsuario();
-                showToast("Ponto adicionado com sucesso! A base já está vinculada ao Estado.", "success");
+                baseEditingId = null;
+                showToast("Dado salvo com sucesso e disponibilizado na plataforma.", "success");
                 abrirDadosEstado(sigla);
             })
             .catch(error => showToast("Não foi possível salvar no servidor: " + error.message, "error"));
@@ -1948,6 +2104,49 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
      * ==========================================================================
      */
     let editIndex = -1;
+
+    function abrirModalLoginUsuario(){document.getElementById('userLoginModal').style.display='flex';document.getElementById('userLoginIdentifier').focus();}
+    function abrirModalCadastroUsuario(){document.getElementById('userRegisterModal').style.display='flex';}
+    function fecharModalAuth(){document.getElementById('userLoginModal').style.display='none';document.getElementById('userRegisterModal').style.display='none';}
+
+    async function autenticarUsuario(){
+        const login=document.getElementById('userLoginIdentifier').value.trim();const password=document.getElementById('userLoginPassword').value;
+        try{const r=await apiRequest('/api/auth/login',{method:'POST',body:JSON.stringify({login,password})});currentUser={...r.user,role:r.role};fecharModalAuth();await aposAutenticacao();showToast('Login realizado com sucesso.','success');}
+        catch(e){showToast(e.message||'Não foi possível entrar.','error');}
+    }
+    async function cadastrarUsuario(){
+        const payload={nome:document.getElementById('registerName').value.trim(),cpf:document.getElementById('registerCpf').value,email:document.getElementById('registerEmail').value.trim(),endereco:document.getElementById('registerAddress').value.trim(),password:document.getElementById('registerPassword').value};
+        try{const r=await apiRequest('/api/auth/register',{method:'POST',body:JSON.stringify(payload)});currentUser={...r.user,role:r.role};fecharModalAuth();await aposAutenticacao();showToast('Conta criada. Bem-vindo ao GeoPortal!','success');}
+        catch(e){showToast(e.message||'Não foi possível criar a conta.','error');}
+    }
+    async function aposAutenticacao(){
+        const landing=document.getElementById('landing-page');
+        if(currentUser.role==='user' && landing.style.display==='none'){landing.style.display='flex';landing.classList.remove('landing-hidden');}
+        landing.style.overflowY='auto';
+        document.getElementById('landingDashboard').classList.add('show');
+        document.getElementById('landingDashboardTitle').textContent=currentUser.role==='admin'?'Painel administrativo':'Meu painel de contribuições';
+        document.getElementById('landingDashboardSubtitle').textContent='Olá, '+(currentUser.nome||'Administrador')+'. Confira os indicadores atualizados.';
+        await atualizarDashboard();
+        if(currentUser.role==='admin'){adminAutenticado=true;abrirAdmin();}
+    }
+    function renderDashboardHTML(data){
+        const states=(data.por_estado||[]).map(x=>`<span class="dashboard-state"><b>${escapeHtml(x.estado)}</b> · ${x.total} dado(s)</span>`).join('')||'<span style="color:#64748b;font-size:.8rem">Ainda não há dados associados a estados.</span>';
+        const sharedCount=data.role==='admin'?(data.dados_compartilhados??0):(data.meus_dados??0);
+        return `<div class="dashboard-cards"><div class="dashboard-card"><strong>${sharedCount}</strong><span>${data.role==='admin'?'Dados compartilhados por usuários':'Meus dados compartilhados'}</span></div><div class="dashboard-card"><strong>${data.total_dados??0}</strong><span>Total de dados na plataforma</span></div><div class="dashboard-card"><strong>${(data.por_estado||[]).length}</strong><span>Estados com dados</span></div></div><div style="margin-top:12px;font-size:.78rem;font-weight:800;color:#475569">DISTRIBUIÇÃO POR ESTADO</div><div class="dashboard-states">${states}</div>`;
+    }
+    async function atualizarDashboard(){
+        try{const data=await apiRequest('/api/dashboard');const html=renderDashboardHTML(data);document.getElementById('landingDashboardContent').innerHTML=html;const admin=document.getElementById('adminDashboardContent');if(admin)admin.innerHTML=html;}
+        catch(e){console.warn('Dashboard indisponível:',e);}
+    }
+    async function sairDaConta(){
+        try{await apiRequest('/api/auth/logout',{method:'POST'});}catch(_){}
+        currentUser=null;adminAutenticado=false;document.getElementById('landingDashboard').classList.remove('show');document.getElementById('landing-page').style.display='flex';document.getElementById('landing-page').classList.remove('landing-hidden');document.getElementById('adminModal').style.display='none';showToast('Sessão encerrada.','info');
+    }
+    function abrirPainelConta(){if(!currentUser){abrirModalLoginUsuario();return;}const landing=document.getElementById('landing-page');landing.style.display='flex';landing.classList.remove('landing-hidden');landing.style.overflowY='auto';document.getElementById('landingDashboard').classList.add('show');atualizarDashboard();}
+    async function verificarSessao(){
+        try{const r=await apiRequest('/api/auth/me');if(r.authenticated){currentUser={...r.user,role:r.role};if(r.role==='admin')adminAutenticado=true;await aposAutenticacao();}}
+        catch(e){console.warn('Sessão não recuperada:',e);}
+    }
 
     function abrirModalLoginAdmin() {
         document.getElementById('loginModal').style.display = 'flex';
@@ -1966,7 +2165,9 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
         try {
             await apiRequest('/api/admin/login', { method: 'POST', body: JSON.stringify({ username: u, password: p }) });
             adminAutenticado = true;
+            currentUser = {id:null,nome:'Administrador',role:'admin'};
             fecharModalLoginAdmin();
+            await aposAutenticacao();
             abrirAdmin();
             showToast("Acesso administrativo autorizado.", "success");
         } catch (error) {
@@ -1978,6 +2179,7 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
         document.getElementById('adminModal').style.display = 'flex';
         cancelarEdicao();
         atualizarListaAdmin();
+        atualizarDashboard();
     }
 
     function fecharAdmin() {
@@ -1995,8 +2197,8 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
             lista.innerHTML += `
                 <div class="admin-item">
                     <div class="admin-item-info">
-                        <h4><i class="fas fa-database" style="color:var(--color-secondary)"></i> ${base.nomeBase} ${badgeTipo}</h4>
-                        <p>${base.instituicao} | Cob: ${base.abrangencia.join(', ')} | ${base.camadas.length} camada(s)</p>
+                        <h4><i class="fas fa-database" style="color:var(--color-secondary)"></i> ${escapeHtml(base.nomeBase)} ${badgeTipo}</h4>
+                        <p>${escapeHtml(base.instituicao)} | Cob: ${escapeHtml((base.abrangencia||[]).join(', '))} | ${base.camadas.length} camada(s)</p>
                     </div>
                     <div class="admin-item-actions">
                         <button class="btn-edit" onclick="editarBase(${index})"><i class="fas fa-edit"></i> Editar</button>
@@ -2103,7 +2305,8 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
         }
     }
 
-    // Carrega os registros persistidos no PostgreSQL do Neon ao iniciar.
+    // Recupera sessão e carrega os registros persistidos no PostgreSQL do Neon.
+    verificarSessao();
     carregarBanco();
 
 </script>
