@@ -767,6 +767,14 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
  .btn-saiba-mais { font-size: 0.75rem; padding: 6px 10px; }
 }
 
+    .leaflet-control-layers{display:none!important}
+    .geodata-panel-tools{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px;border-bottom:1px solid #edf0f4}
+    .geodata-panel-tools label{grid-column:1/-1;font-size:12px;font-weight:700;color:#475569}
+    .geodata-panel-tools select{grid-column:1/-1;width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:8px;background:#fff}
+    .geodata-add-button{grid-column:1/-1;border:0;border-radius:8px;background:#0f766e;color:#fff;padding:10px;font-weight:700;cursor:pointer}
+    .geodata-add-button:hover{background:#115e59}
+    .geodata-modal-content .btn-submit:disabled{opacity:.7;cursor:wait}
+    .btn-add-geodata{top:20px;right:20px}
     .btn-add-geodata{position:absolute;top:20px;right:20px;z-index:1200;background:#0f766e;color:#fff;border:0;border-radius:24px;padding:11px 16px;font-weight:700;box-shadow:0 3px 12px #0003;cursor:pointer}
     .btn-add-geodata:hover{background:#115e59}
     .geodata-panel{display:none;position:absolute;top:68px;right:20px;z-index:1200;width:min(360px,calc(100vw - 40px));max-height:55vh;overflow:auto;background:#fff;border:1px solid var(--color-border);border-radius:12px;box-shadow:0 8px 28px #0003}
@@ -875,8 +883,23 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
         <div class="btn-contribuir-flutuante" id="btnToggleEtiqueta" onclick="toggleModoEtiqueta()" title="Sugerir e cadastrar nova base no mapa">
             <i class="fas fa-map-marker-alt"></i> Cadastrar um novo Dado
         </div>
-        <button class="btn-add-geodata" onclick="abrirGerenciadorCamadas()"><i class="fas fa-layer-group"></i> Adicionar / Gerenciar Camadas</button>
-        <div class="geodata-panel" id="geodataPanel"><div class="geodata-panel-head"><strong><i class="fas fa-layer-group"></i> Camadas adicionadas</strong><button onclick="fecharGerenciadorCamadas()" aria-label="Fechar">×</button></div><div id="geodataLayerList" class="geodata-layer-list"><small>Carregando camadas...</small></div></div>
+        <button class="btn-add-geodata" id="btnToggleGeodataPanel" onclick="toggleGerenciadorCamadas()"><i class="fas fa-layer-group"></i> Camadas</button>
+        <div class="geodata-panel" id="geodataPanel">
+          <div class="geodata-panel-head">
+            <strong><i class="fas fa-layer-group"></i> Camadas do mapa</strong>
+            <button onclick="fecharGerenciadorCamadas()" aria-label="Fechar">×</button>
+          </div>
+          <div class="geodata-panel-tools">
+            <label for="geoBasemapSelect">Mapa-base</label>
+            <select id="geoBasemapSelect" onchange="alterarMapaBase(this.value)">
+              <option value="googleSat" selected>Google Satélite</option>
+              <option value="googleHybrid">Google Híbrido</option>
+              <option value="osmBase">OpenStreetMap</option>
+            </select>
+            <button class="geodata-add-button" onclick="abrirModalGeodata()"><i class="fas fa-plus"></i> Adicionar camada</button>
+          </div>
+          <div id="geodataLayerList" class="geodata-layer-list"><small>Carregando camadas...</small></div>
+        </div>
     </div>
 
 <div class="estado-floating-toolbar" id="estado-toolbar">
@@ -1403,7 +1426,13 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
     const googleHybrid = L.tileLayer('https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}', { maxZoom: 21, attribution: '© Google' });
     const osmBase = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap contributors' });
     googleSat.addTo(map);
-    L.control.layers({ "Google Satélite": googleSat, "Google Híbrido": googleHybrid, "OpenStreetMap (OSM)": osmBase }, {}, {position: 'topright'}).addTo(map);
+    const mapasBaseGeoPortal = {googleSat, googleHybrid, osmBase};
+    function alterarMapaBase(tipo){
+        Object.entries(mapasBaseGeoPortal).forEach(([key, layer]) => {
+            if(map.hasLayer(layer)) map.removeLayer(layer);
+        });
+        (mapasBaseGeoPortal[tipo] || googleSat).addTo(map);
+    }
 
     const coordControl = L.control({position: 'bottomright'});
     coordControl.onAdd = function(map) {
@@ -1424,10 +1453,19 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
     const camadasLeaflet = new Map();
     const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
+    function toggleGerenciadorCamadas(){
+        const panel=document.getElementById('geodataPanel');
+        panel.classList.toggle('open');
+        if(panel.classList.contains('open')) carregarCamadasGeodata();
+    }
     function abrirGerenciadorCamadas(){
-        document.getElementById('geodataModal').style.display='flex';
         document.getElementById('geodataPanel').classList.add('open');
         carregarCamadasGeodata();
+    }
+    function abrirModalGeodata(){
+        document.getElementById('geoTipo').value='GEOJSON';
+        alternarCamposGeodata();
+        document.getElementById('geodataModal').style.display='flex';
     }
     function fecharGerenciadorCamadas(){document.getElementById('geodataPanel').classList.remove('open');}
     function fecharModalGeodata(){document.getElementById('geodataModal').style.display='none';}
@@ -1484,27 +1522,51 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
         renderizarListaCamadasGeodata();
     }
     async function salvarCamadaGeodata(){
-        const tipo=document.getElementById('geoTipo').value, nome=document.getElementById('geoNome').value.trim();
-        if(!nome){showToast('Informe o nome da camada.','error');return;}
+        const btn=document.querySelector('#geodataModal .btn-submit');
+        const tipo=document.getElementById('geoTipo').value;
+        const nome=document.getElementById('geoNome').value.trim();
+        if(!nome){showToast('Informe o nome da camada.','error');document.getElementById('geoNome').focus();return;}
+        const originalHtml=btn.innerHTML;
+        btn.disabled=true;
+        btn.innerHTML='<i class="fas fa-spinner fa-spin"></i> Salvando camada...';
         try{
             let result;
             if(tipo==='GEOJSON'){
                 const file=document.getElementById('geoFile').files[0];
-                if(!file){showToast('Selecione um arquivo GeoJSON.','error');return;}
+                if(!file) throw new Error('Selecione um arquivo GeoJSON.');
+                if(file.size>8*1024*1024) throw new Error('O arquivo ultrapassa o limite de 8 MB.');
                 const fd=new FormData();fd.append('file',file);fd.append('nome',nome);
                 const response=await fetch(GEOPORTAL_API_BASE+'/api/layers/geojson',{method:'POST',credentials:'include',body:fd});
-                result=await response.json();if(!response.ok)throw new Error(result.error||'Falha no envio do GeoJSON.');
+                result=await response.json().catch(()=>({}));
+                if(!response.ok) throw new Error(result.error||`Falha no envio do GeoJSON (HTTP ${response.status}).`);
             }else{
-                const url=document.getElementById('geoUrl').value.trim(), nome_camada=document.getElementById('geoLayerName').value.trim();
-                if(!url){showToast('Informe a URL.','error');return;}
-                if(tipo==='OAM'&&(!url.includes('{z}')||!url.includes('{x}')||!url.includes('{y}')))throw new Error('A URL da ortofoto deve conter {z}, {x} e {y}.');
-                if(['WMS','WFS'].includes(tipo)&&!nome_camada)throw new Error('Informe o nome técnico da camada.');
+                const url=document.getElementById('geoUrl').value.trim();
+                const nome_camada=document.getElementById('geoLayerName').value.trim();
+                if(!url) throw new Error('Informe a URL do serviço.');
+                const normalizedUrl=url.replaceAll('{z}','1').replaceAll('{x}','1').replaceAll('{y}','1');
+                let parsed;
+                try{parsed=new URL(normalizedUrl);}catch(_){throw new Error('A URL informada não é válida. Confira o endereço completo.');}
+                if(!['http:','https:'].includes(parsed.protocol)) throw new Error('A URL deve começar com http:// ou https://.');
+                if(tipo==='OAM' && !(['{z}','{x}','{y}'].every(token=>url.includes(token)))) throw new Error('A URL XYZ precisa conter exatamente os marcadores {z}, {x} e {y}.');
+                if(['WMS','WFS'].includes(tipo) && !nome_camada) throw new Error('Informe o nome técnico da camada.');
                 result=await apiRequest('/api/layers',{method:'POST',body:JSON.stringify({nome,tipo,url,nome_camada})});
             }
-            if(!result.id)throw new Error(result.error||'Não foi possível salvar a camada.');
-            document.getElementById('geoNome').value='';document.getElementById('geoUrl').value='';document.getElementById('geoLayerName').value='';document.getElementById('geoFile').value='';
-            fecharModalGeodata();await carregarCamadasGeodata();showToast('Camada salva no Neon e adicionada ao mapa!','success');
-        }catch(e){showToast(e.message||'Erro ao salvar camada.','error');console.error(e);}
+            if(!result || !result.id) throw new Error((result&&result.error)||'O servidor não confirmou o cadastro da camada.');
+            document.getElementById('geoNome').value='';
+            document.getElementById('geoUrl').value='';
+            document.getElementById('geoLayerName').value='';
+            document.getElementById('geoFile').value='';
+            fecharModalGeodata();
+            await carregarCamadasGeodata();
+            abrirGerenciadorCamadas();
+            showToast('Camada salva no banco Neon e disponibilizada para os usuários!','success');
+        }catch(e){
+            console.error('Erro ao salvar camada geoespacial:',e);
+            showToast(e.message||'Erro ao salvar camada. Verifique a conexão com o servidor.','error');
+        }finally{
+            btn.disabled=false;
+            btn.innerHTML=originalHtml;
+        }
     }
     carregarCamadasGeodata();
 
