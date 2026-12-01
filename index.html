@@ -1674,17 +1674,33 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
         const useTmsScheme=String(layer.nome_camada||'').toLowerCase()==='tms'||url.includes('{-y}');
         const flip=u=>(useTmsScheme&&!u.includes('{-y}'))?u.replace(/\{y\}/g,'{-y}'):u;
 
-        const candidatos=[url];
+        const candidatos=[];
         const ids=extrairIdsOAM(url);
         if(ids){
-            if(!/\.(png|jpe?g|webp)(\?|$)/i.test(url)) candidatos.push(url+'.png');
-            const base='https://api.imagery.hotosm.org/raster/collections/openaerialmap/items/';
-            [ids.item,ids.grupo].forEach(id=>{
+            // Serviço atual do OAM (tiles.openaerialmap.org foi descontinuado e pode devolver tiles vazios sem erro).
+            const base='https://tiles.imagery.hotosm.org/raster/collections/openaerialmap/items/';
+            [layer._oamItemResolvido,ids.item,ids.grupo].filter(Boolean).forEach(id=>{
                 candidatos.push(base+id+'/tiles/WebMercatorQuad/{z}/{x}/{y}?assets=visual');
-                candidatos.push(base+id+'/tiles/WebMercatorQuad/{z}/{x}/{y}@1x?assets=visual');
             });
+            candidatos.push(url);
+            if(!/\.(png|jpe?g|webp)(\?|$)/i.test(url)) candidatos.push(url+'.png');
+        } else {
+            candidatos.push(url);
         }
         return {urls:[...new Set(candidatos.map(flip))],attribution,ids};
+    }
+
+    async function resolverItemOAM(ids){
+        for(const id of [ids.item,ids.grupo]){
+            try{
+                const r=await fetch('https://api.imagery.hotosm.org/stac/collections/openaerialmap/items/'+id,{headers:{Accept:'application/json'}});
+                if(!r.ok) continue;
+                const j=await r.json();
+                const bb=j.bbox;
+                return {id:j.id||id,bounds:(Array.isArray(bb)&&bb.length>=4)?L.latLngBounds([bb[1],bb[0]],[bb[3],bb[2]]):null};
+            }catch(_){}
+        }
+        return null;
     }
 
     // Busca (best effort) a área da imagem para dar zoom automático.
@@ -1763,7 +1779,14 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
                 const data=await apiRequest('/api/layers/'+layer.id+'/features');
                 leafletLayer=L.geoJSON(data,{style:{color:'#7c3aed',weight:2,fillOpacity:.15},pointToLayer:(f,ll)=>L.circleMarker(ll,{radius:5,color:'#6d28d9'}),onEachFeature:popupFeature});
             }else if(['TMS','XYZ','OAM','ORTOFOTO'].includes(layer.tipo)){
+                const _ids=extrairIdsOAM(layer.url);
+                if(_ids){
+                    const res=await resolverItemOAM(_ids);
+                    if(res){layer._oamItemResolvido=res.id;layer._boundsPre=res.bounds;}
+                    else layer.loadError='Imagem não encontrada no catálogo atual do OAM. No site do OAM use "Copy image URL → TMS" e cadastre essa URL nova.';
+                }
                 leafletLayer=criarTileLayerComFallback(layer,{},prepararUrlTiles(layer));
+                if(layer._boundsPre) leafletLayer._bounds=layer._boundsPre;
             }else if(layer.tipo==='WMTS'){
                 let template=String(layer.url||'').trim().replaceAll('{TileMatrix}','{z}').replaceAll('{TileRow}','{y}').replaceAll('{TileCol}','{x}');
                 if(!(template.includes('{z}')&&template.includes('{x}')&&template.includes('{y}'))) throw new Error('Informe URL WMTS com {TileMatrix}, {TileRow} e {TileCol} (ou {z}, {x}, {y}).');
@@ -1813,7 +1836,8 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
         }
         if(enabled){
             layer.addTo(map);
-            if(layer._oamIds&&!layer._boundsTentado){
+            if(layer._bounds&&!layer._ajustado){layer._ajustado=true;if(!map.getBounds().intersects(layer._bounds))map.fitBounds(layer._bounds,{maxZoom:19});}
+            if(layer._oamIds&&!layer._bounds&&!layer._boundsTentado){
                 layer._boundsTentado=true;
                 obterBoundsOAM(layer._oamIds).then(b=>{
                     if(b){layer._bounds=b;if(!map.getBounds().intersects(b)){map.fitBounds(b,{maxZoom:19});showToast('Mapa ajustado para a área da ortofoto.','info');}renderizarListaCamadasGeodata();}
