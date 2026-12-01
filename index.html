@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ComMap-TEC | GeoPortal - Geodados de Favelas</title>
+<title>ComMap-TEC | GeoPortal de Favelas</title>
 
 <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -821,39 +821,50 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
 .admin-dashboard h3{margin-bottom:10px;color:var(--color-primary);font-size:1rem}
 @media(max-width:700px){.dashboard-cards{grid-template-columns:1fr}.landing-auth-actions{width:100%}}
 </style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&display=swap" rel="stylesheet">
 <style id="landing-refino">
-/* Refino visual da landing: mesma identidade (slate + âmbar), mesmo conteúdo */
-#landing-page{background:linear-gradient(105deg,rgba(7,15,29,.82) 0%,rgba(7,15,29,.55) 55%,rgba(7,15,29,.35) 100%),url('./static/favela-comunidade.webp') center/cover no-repeat #101827}
-#landing-page .landing-header{padding:.8rem max(5%,24px);background:rgba(15,23,42,.94);border-bottom:2px solid var(--color-secondary)!important;backdrop-filter:blur(14px)}
-#landing-page .landing-logo{height:58px;width:58px;box-shadow:0 0 0 4px rgba(245,158,11,.18)}
-#landing-page .landing-brand-text h1{font-size:1.3rem;letter-spacing:.2px;line-height:1.15}
-#landing-page .landing-brand-text span{color:var(--color-secondary);letter-spacing:.14em;font-size:.72rem}
-#landing-page .landing-auth-actions{gap:10px}
-#landing-page .landing-auth-actions button,#landing-page .landing-auth-actions .btn-saiba-mais{display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 18px;border-radius:10px;font-size:.88rem;font-weight:700;text-decoration:none;transition:background .2s,border-color .2s,transform .2s}
-#landing-page .landing-auth-actions button.primary{background:var(--color-secondary);border-color:var(--color-secondary);color:#111827}
-#landing-page .landing-auth-actions button.primary:hover{background:var(--color-secondary-hover);border-color:var(--color-secondary-hover)}
-#landing-page .landing-auth-actions .btn-saiba-mais{background:transparent;border:1px solid rgba(255,255,255,.3);color:#fff}
-#landing-page .landing-auth-actions .btn-saiba-mais:hover{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.55)}
-#landing-page .landing-content{grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);max-width:1360px;padding:clamp(1rem,3vh,2rem) max(5%,24px);gap:clamp(1.5rem,3.5vw,3.2rem);overflow:hidden}
-#landing-page .landing-text{min-width:0;max-height:100%;overflow-y:auto;background:rgba(248,250,252,.94);border:1px solid rgba(255,255,255,.6);border-radius:16px;padding:clamp(22px,2.6vw,38px);box-shadow:0 24px 64px rgba(0,0,0,.35);scrollbar-width:thin}
-#landing-page .landing-text h2{font-size:clamp(1.65rem,2.5vw,2.25rem);line-height:1.12;letter-spacing:-.01em;margin-bottom:1rem;font-weight:800}
-#landing-page .landing-text h2 span{color:var(--color-secondary-hover)}
-#landing-page .landing-text>p{font-size:.95rem;line-height:1.6;text-align:left;max-width:68ch;margin-bottom:1.15rem}
-#landing-page .highlight-box{background:#fff;border:1px solid var(--color-border);border-left:4px solid var(--color-secondary);border-radius:0 12px 12px 0;padding:1.1rem 1.25rem;box-shadow:0 1px 3px rgba(15,23,42,.06)}
-#landing-page .highlight-box h3{font-size:1rem;color:var(--color-primary);margin-bottom:.45rem}
-#landing-page .highlight-box>p{font-size:.88rem;line-height:1.5;text-align:left;margin-bottom:.85rem}
-#landing-page .why-list{list-style:none;display:grid;gap:.7rem}
-#landing-page .why-list li{display:grid;grid-template-columns:34px 1fr;gap:12px;align-items:start;font-size:.86rem;line-height:1.45;color:var(--color-text-main)}
-#landing-page .why-list li>i{width:34px;height:34px;display:grid;place-items:center;border-radius:9px;background:#FFF4D6;color:var(--color-secondary-hover);font-size:.9rem}
-#landing-page .why-list strong{display:block;color:var(--color-primary);font-size:.9rem;margin-bottom:1px}
-#landing-page .landing-visual{gap:1.25rem}
-#landing-page .landing-mockup{max-width:680px;border-width:4px;border-radius:14px;box-shadow:0 28px 70px rgba(0,0,0,.5),0 0 0 1px rgba(255,255,255,.08)}
-#landing-page .landing-btn{padding:15px 34px;border-radius:12px;font-size:1rem;letter-spacing:.12em;color:#111827;box-shadow:0 12px 28px -8px rgba(245,158,11,.55)}
-#landing-page .landing-btn:hover{transform:translateY(-2px);color:#111827}
-#landing-page button:focus-visible,#landing-page a:focus-visible{outline:3px solid #fff;outline-offset:3px}
-@media (max-width:900px){#landing-page .landing-content{grid-template-columns:1fr;overflow-y:auto}#landing-page .landing-text{max-height:none;overflow:visible}#landing-page .landing-header{justify-content:center}}
-@media (max-height:900px) and (min-width:901px){#landing-page .landing-content{padding-top:.8rem;padding-bottom:.8rem}#landing-page .landing-text{padding:20px 28px}#landing-page .landing-text h2{font-size:1.6rem;margin-bottom:.6rem}#landing-page .landing-text>p{font-size:.88rem;line-height:1.5;margin-bottom:.8rem}#landing-page .highlight-box{padding:.8rem 1rem}#landing-page .highlight-box>p{font-size:.82rem;line-height:1.42;margin-bottom:.6rem}#landing-page .why-list{gap:.5rem}#landing-page .why-list li{grid-template-columns:30px 1fr;gap:10px;font-size:.8rem;line-height:1.38}#landing-page .why-list li>i{width:30px;height:30px;font-size:.8rem}#landing-page .why-list strong{font-size:.85rem}}
-@media (prefers-reduced-motion:reduce){#landing-page *{transition:none!important}}
+/* Landing v3: uma tela, hero + moldura de navegador + faixa "por quê". Identidade ComMap (slate + âmbar) mantida. */
+#landing-page{--ink:#0F172A;--amber:#F59E0B;--amber-d:#D97706;--mist:#CBD5E1;overflow-y:auto;padding-top:95px;
+ background:
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320' fill='none' stroke='%23F59E0B' stroke-opacity='.07'%3E%3Cpath d='M-20 220C40 150 90 210 150 150S250 90 340 140M-20 270C50 200 100 260 160 200S260 140 340 190M-20 170C30 100 80 160 140 100S240 40 340 90'/%3E%3C/svg%3E") 0 0/320px,
+  linear-gradient(100deg,rgba(7,15,29,.94) 0%,rgba(7,15,29,.78) 48%,rgba(7,15,29,.45) 100%),
+  url('./static/favela-comunidade.webp') center/cover no-repeat #0b1220}
+#landing-page .landing-header{display:none}
+#landing-page .lp{width:100%;max-width:1360px;margin:0 auto;padding:clamp(.8rem,2.6vh,2rem) max(4%,24px) clamp(.9rem,2.4vh,1.8rem);display:grid;grid-template-rows:1fr auto;gap:clamp(1rem,2.6vh,2rem);flex:1;min-height:0}
+#landing-page .lp-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.02fr);gap:clamp(1.5rem,4vw,4rem);align-items:center;min-height:0}
+#landing-page .lp-copy{animation:lpIn .8s cubic-bezier(.2,.7,.2,1) both}
+#landing-page .lp-copy h2{font-family:'Bricolage Grotesque','Segoe UI',Roboto,sans-serif;font-weight:800;font-size:clamp(2rem,3.7vw,3.6rem);line-height:1.04;letter-spacing:-.025em;color:#fff;margin-bottom:1.1rem;text-wrap:balance}
+#landing-page .lp-copy h2 span{color:var(--amber)}
+#landing-page .lp-copy p{font-size:clamp(.92rem,1.05vw,1.02rem);line-height:1.65;color:var(--mist);max-width:60ch;margin-bottom:1.5rem}
+#landing-page .lp-copy p strong{color:#fff}
+#landing-page .lp-actions{display:flex;flex-wrap:wrap;align-items:center;gap:14px}
+#landing-page .landing-btn{padding:15px 30px;border-radius:999px;background:var(--amber);color:#111827;font-size:.95rem;letter-spacing:.1em;box-shadow:0 14px 34px -10px rgba(245,158,11,.7)}
+#landing-page .landing-btn:hover{background:#FBBF24;color:#111827;transform:translateY(-2px)}
+#landing-page .lp-link{display:inline-flex;align-items:center;gap:8px;padding:14px 22px;border-radius:999px;border:1px solid rgba(255,255,255,.28);color:#fff;font-weight:700;font-size:.9rem;text-decoration:none;transition:background .2s,border-color .2s}
+#landing-page .lp-link:hover{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.55)}
+#landing-page .lp-visual{perspective:1600px;min-width:0;animation:lpIn .9s .12s cubic-bezier(.2,.7,.2,1) both}
+#landing-page .lp-frame{width:100%;max-width:700px;margin-left:auto;border-radius:14px;overflow:hidden;background:#0b1220;border:1px solid rgba(255,255,255,.16);box-shadow:0 40px 90px -20px rgba(0,0,0,.75),0 0 0 8px rgba(255,255,255,.04);transform:rotateY(-7deg) rotateX(2deg);transform-origin:right center;transition:transform .5s cubic-bezier(.2,.7,.2,1)}
+#landing-page .lp-frame:hover{transform:rotateY(0) rotateX(0)}
+#landing-page .lp-bar{display:flex;align-items:center;gap:7px;height:34px;padding:0 14px;background:#172033;border-bottom:1px solid rgba(255,255,255,.08)}
+#landing-page .lp-bar i{width:10px;height:10px;border-radius:50%;background:#475569}
+#landing-page .lp-bar i:first-child{background:var(--amber)}
+#landing-page .lp-bar span{margin-left:10px;font-size:.72rem;font-weight:600;color:#94A3B8;letter-spacing:.02em}
+#landing-page .lp-shot{position:relative;aspect-ratio:16/9;background:#E2E8F0;display:grid;place-items:center;text-align:center;color:var(--color-text-light)}
+#landing-page .lp-shot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:2}
+#landing-page .lp-why{display:grid;grid-template-columns:1.25fr repeat(3,1fr);gap:clamp(.9rem,1.8vw,1.6rem);padding:clamp(1rem,2.2vh,1.5rem) clamp(1.1rem,2vw,1.8rem);border-radius:18px;background:rgba(15,23,42,.62);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+#landing-page .lp-why h3{color:#fff;font-family:'Bricolage Grotesque','Segoe UI',sans-serif;font-size:1.15rem;margin-bottom:.4rem}
+#landing-page .lp-why p{font-size:.8rem;line-height:1.5;color:var(--mist);margin:0}
+#landing-page .lp-why article{padding-left:clamp(.9rem,1.6vw,1.4rem);border-left:1px solid rgba(255,255,255,.14)}
+#landing-page .lp-why article i{color:var(--amber);font-size:1.05rem;margin-bottom:.5rem;display:block}
+#landing-page .lp-why article strong{display:block;color:#fff;font-size:.9rem;margin-bottom:.25rem}
+#landing-page .lp-why article p{color:#B6C2D4}
+#landing-page .landing-btn:focus-visible,#landing-page .lp-link:focus-visible{outline:3px solid #fff;outline-offset:3px}
+@keyframes lpIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@media (max-width:1000px){#landing-page .lp-hero{grid-template-columns:1fr}#landing-page .lp-frame{margin:0 auto;transform:none}#landing-page .lp-why{grid-template-columns:1fr 1fr}#landing-page .lp-why-intro{grid-column:1/-1}#landing-page .lp-why article{border-left:0;padding-left:0}}
+@media (max-width:560px){#landing-page .lp-why{grid-template-columns:1fr}#landing-page .lp-actions>*{width:100%;justify-content:center}}
+@media (max-height:820px) and (min-width:1001px){#landing-page .lp-copy h2{font-size:clamp(1.8rem,3.1vw,2.7rem);margin-bottom:.7rem}#landing-page .lp-copy p{line-height:1.5;margin-bottom:1rem}#landing-page .lp-why p{font-size:.75rem;line-height:1.42}}
+@media (prefers-reduced-motion:reduce){#landing-page .lp-copy,#landing-page .lp-visual{animation:none}#landing-page .lp-frame{transition:none}}
 </style>
 </head>
 <body>
@@ -877,38 +888,35 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
         </div>
     </header>
     
-    <main class="landing-content">
-        <div class="landing-text">
-            <h2>Acesse e Construa Dados Geoespaciais de Favelas do Brasil <span>de Forma Colaborativa</span></h2>
-            
-            <p>O <strong>ComMap</strong> constitui um ecossistema de pesquisa e extensão voltado a explorar, disseminar e co-desenhar possibilidades de integração entre ferramentas e métodos de mapeamento comunitário. Mediante o emprego de recursos cartográficos abertos e inovadores, a iniciativa articula-se com (e para) usuários de territórios vulnerabilizados, promovendo a formação de atores locais na apropriação prática, técnica e crítica das geotecnologias.</p>
-            
-            <div class="highlight-box">
-                <h3>Por que este ambiente existe?</h3>
-                <p>Dados institucionais tradicionais costumam ser estáticos e muitas vezes não capturam a dinâmica real dos territórios. Precisamos de uma plataforma que una bases mapeadas a um ambiente de inserção colaborativa por três motivos centrais:</p>
-                <ul class="why-list">
-                    <li><i class="fas fa-rotate" aria-hidden="true"></i><div><strong>Dinamicidade e Atualização</strong>As comunidades mudam rápido; a inserção direta preenche lacunas que os órgãos oficiais demoram a atualizar.</div></li>
-                    <li><i class="fas fa-people-group" aria-hidden="true"></i><div><strong>Protagonismo Local</strong>A própria comunidade produz e gere seus dados, garantindo soberania sobre as informações do seu espaço.</div></li>
-                    <li><i class="fas fa-puzzle-piece" aria-hidden="true"></i><div><strong>Complementaridade</strong>Une o conhecimento técnico institucional ao saber cotidiano de quem vive e constrói o território.</div></li>
-                </ul>
-            </div>
-        </div>
-        
-        <div class="landing-visual">
-            <div class="landing-mockup" title="Print do Ambiente ComMap">
-                <div class="mockup-placeholder">
-                    <i class="fas fa-camera"></i>
-                    <h3>Local para o Print do Sistema</h3>
-                    <p style="font-size: 0.9rem;">Insira aqui a captura de tela do GeoPortal em funcionamento.</p>
+    <main class="lp">
+        <section class="lp-hero">
+            <div class="lp-copy">
+                <h2>Acesse e Construa Dados Geoespaciais de Favelas do Brasil <span>de Forma Colaborativa</span></h2>
+                <p>O <strong>ComMap</strong> constitui um ecossistema de pesquisa e extensão voltado a explorar, disseminar e co-desenhar possibilidades de integração entre ferramentas e métodos de mapeamento comunitário. Mediante o emprego de recursos cartográficos abertos e inovadores, a iniciativa articula-se com (e para) usuários de territórios vulnerabilizados, promovendo a formação de atores locais na apropriação prática, técnica e crítica das geotecnologias.</p>
+                <div class="lp-actions">
+                    <button class="landing-btn" onclick="entrarNoApp()"><i class="fas fa-map-marked-alt"></i> Entrar no GeoPortal</button>
+                    <a class="lp-link" href="https://gpgeo.ufba.br/commap/" target="_blank" rel="noopener"><i class="fas fa-circle-info"></i> Sobre o ComMap</a>
                 </div>
-                
-                <img src="./static/fundo.png" alt="Print do Ambiente">
             </div>
-            
-            <button class="landing-btn" onclick="entrarNoApp()">
-                <i class="fas fa-map-marked-alt"></i> Entrar no GeoPortal
-            </button>
-        </div>
+            <div class="lp-visual">
+                <div class="lp-frame" title="Print do Ambiente ComMap">
+                    <div class="lp-bar"><i></i><i></i><i></i><span>GeoPortal de Favelas</span></div>
+                    <div class="lp-shot">
+                        <div class="mockup-placeholder"><i class="fas fa-camera"></i><h3>Local para o Print do Sistema</h3><p style="font-size:.9rem;">Insira aqui a captura de tela do GeoPortal em funcionamento.</p></div>
+                        <img src="./static/fundo.png" alt="Print do Ambiente">
+                    </div>
+                </div>
+            </div>
+        </section>
+        <section class="lp-why" aria-labelledby="lp-why-t">
+            <div class="lp-why-intro">
+                <h3 id="lp-why-t">Por que este ambiente existe?</h3>
+                <p>Dados institucionais tradicionais costumam ser estáticos e muitas vezes não capturam a dinâmica real dos territórios. Precisamos de uma plataforma que una bases mapeadas a um ambiente de inserção colaborativa por três motivos centrais:</p>
+            </div>
+            <article><i class="fas fa-rotate" aria-hidden="true"></i><strong>Dinamicidade e Atualização</strong><p>As comunidades mudam rápido; a inserção direta preenche lacunas que os órgãos oficiais demoram a atualizar.</p></article>
+            <article><i class="fas fa-people-group" aria-hidden="true"></i><strong>Protagonismo Local</strong><p>A própria comunidade produz e gere seus dados, garantindo soberania sobre as informações do seu espaço.</p></article>
+            <article><i class="fas fa-puzzle-piece" aria-hidden="true"></i><strong>Complementaridade</strong><p>Une o conhecimento técnico institucional ao saber cotidiano de quem vive e constrói o território.</p></article>
+        </section>
     </main>
 </div>
 
