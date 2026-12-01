@@ -1455,7 +1455,8 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
                 const data=await apiRequest('/api/layers/'+layer.id+'/data');
                 leafletLayer=L.geoJSON(data,{style:{color:'#f59e0b',weight:2,fillOpacity:.18},pointToLayer:(f,ll)=>L.circleMarker(ll,{radius:6,color:'#b45309',fillColor:'#f59e0b',fillOpacity:.8}),onEachFeature:(feature,featureLayer)=>{const props=feature.properties||{};const rows=Object.entries(props).slice(0,30).map(([k,v])=>'<div><b>'+escapeHtml(k)+':</b> '+escapeHtml(typeof v==='object'?JSON.stringify(v):v)+'</div>').join('');if(rows)featureLayer.bindPopup('<div style="max-height:220px;overflow:auto;font-size:12px">'+rows+'</div>');}});
             }else if(layer.tipo==='WMS'){
-                leafletLayer=L.tileLayer.wms(layer.url,{layers:layer.nome_camada,format:'image/png',transparent:true,version:'1.1.1',attribution:'WMS'});
+                leafletLayer=L.tileLayer.wms(GEOPORTAL_API_BASE+'/api/layers/'+layer.id+'/wms',{layers:layer.nome_camada,format:'image/png',transparent:true,version:'1.1.1',attribution:'WMS · serviço externo via GeoPortal'});
+                leafletLayer.on('tileerror',()=>{layer.loadError='O servidor WMS não respondeu aos pedidos de imagem. Confira a URL, o nome técnico da camada e a disponibilidade do serviço.';renderizarListaCamadasGeodata();});
             }else if(layer.tipo==='OAM'){
                 if(!layer.url.includes('{z}')||!layer.url.includes('{x}')||!layer.url.includes('{y}')) throw new Error('URL XYZ precisa conter {z}, {x} e {y}.');
                 leafletLayer=L.tileLayer(layer.url,{maxZoom:22,attribution:'© OpenAerialMap'});
@@ -1471,7 +1472,7 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
         if(!camadasGeodata.length){el.innerHTML='<small>Nenhuma camada adicional cadastrada. Use o botão acima para adicionar.</small>';return;}
         el.innerHTML=camadasGeodata.map(l=>{
             const active=camadasLeaflet.has(l.id)&&map.hasLayer(camadasLeaflet.get(l.id));
-            const href=l.tipo==='GEOJSON'?GEOPORTAL_API_BASE+'/api/layers/'+l.id+'/geojson':(l.tipo==='WFS'?GEOPORTAL_API_BASE+'/api/layers/'+l.id+'/features?download=1':l.url);
+            const href=l.tipo==='GEOJSON'?GEOPORTAL_API_BASE+'/api/layers/'+l.id+'/geojson':(l.tipo==='WFS'?GEOPORTAL_API_BASE+'/api/layers/'+l.id+'/features?download=1':(l.tipo==='WMS'?l.url+(l.url.includes('?')?'&':'?')+'service=WMS&request=GetCapabilities':l.url));
             return `<div class="geodata-layer-row"><input type="checkbox" ${active?'checked':''} onchange="alternarCamadaGeodata(${l.id},this.checked)" aria-label="Ligar ou desligar ${escapeHtml(l.nome)}"><div><strong>${escapeHtml(l.nome)}</strong><small>${escapeHtml(l.tipo)}${l.loadError?' · '+escapeHtml(l.loadError):''}</small></div><a href="${escapeHtml(href)}" target="_blank" rel="noopener" ${l.tipo==='GEOJSON'?'download':''}>${l.tipo==='GEOJSON'?'Baixar':'Abrir'}</a></div>`;
         }).join('');
     }
@@ -1508,6 +1509,7 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
     carregarCamadasGeodata();
 
     let geojsonLayer;
+    let geojsonEstadoSelecionado = null;
     let baseAtualFiltro = [];
 
     const siglasEstadosApp = ['AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG','PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO','BR'];
@@ -1535,21 +1537,16 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
         .then(res => res.json())
         .then(data => {
             geojsonLayer = L.geoJSON(data, {
-                style: { color: "var(--color-secondary)", weight: 1.5, fillOpacity: 0.1, fillColor: "var(--color-primary)" },
+                style: { color: "var(--color-secondary)", weight: 1.5, fillOpacity: 0, fillColor: "var(--color-primary)" },
                 onEachFeature: function(feature, layer) {
                     const sigla = feature.properties.sigla;
                     const nomeEstado = feature.properties.name;
-                    
-                    layer.bindTooltip(`<b>${nomeEstado} (${sigla})</b>`, {sticky: true, className: 'custom-tooltip'});
-                    
+                    // Sem realce/tooltip no mouseover: o mapa permanece limpo até o clique.
                     layer.on({
-                        mouseover: (e) => {
-                            const l = e.target;
-                            l.setStyle({ fillOpacity: 0.4, weight: 3, color: "var(--color-secondary)", fillColor: "var(--color-secondary)" });
-                            l.bringToFront();
-                        },
-                        mouseout: (e) => { geojsonLayer.resetStyle(e.target); },
                         click: (e) => {
+                            if (geojsonEstadoSelecionado && geojsonEstadoSelecionado !== e.target) geojsonLayer.resetStyle(geojsonEstadoSelecionado);
+                            geojsonEstadoSelecionado = e.target;
+                            e.target.setStyle({fillOpacity: 0.12, weight: 2.5, color: "var(--color-secondary)"});
                             if (modoAdicionarEtiqueta) {
                                 let lat = e.latlng.lat;
                                 let lng = e.latlng.lng;
