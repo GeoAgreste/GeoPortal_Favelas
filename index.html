@@ -859,6 +859,22 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
 #landing-page .landing-btn:hover{background:#FBBF24;color:#111827;transform:translateY(-2px)}
 #landing-page .lp-link{display:inline-flex;align-items:center;gap:8px;padding:14px 22px;border-radius:999px;border:1px solid rgba(255,255,255,.28);color:#fff;font-weight:700;font-size:.9rem;text-decoration:none;transition:background .2s,border-color .2s}
 #landing-page .lp-link:hover{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.55)}
+
+/* Passo a passo de contribuição: compacto, integrado ao bloco principal */
+#landing-page .lp-steps{margin-top:clamp(1.15rem,2.1vh,1.65rem);max-width:720px}
+#landing-page .lp-steps-heading{display:flex;align-items:baseline;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+#landing-page .lp-steps-heading span{font-size:.78rem;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:#FBBF24}
+#landing-page .lp-steps-heading small{font-size:.73rem;color:rgba(226,232,240,.78)}
+#landing-page .lp-steps-track{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));position:relative;gap:8px}
+#landing-page .lp-step{position:relative;min-width:0;text-align:center;padding:0 5px}
+#landing-page .lp-step:not(:last-child)::after{content:"";position:absolute;z-index:0;left:calc(50% + 25px);top:20px;width:calc(100% - 42px);height:2px;background:linear-gradient(90deg,rgba(245,158,11,.9),rgba(245,158,11,.28));background-size:24px 2px;animation:lpStepFlow 2.4s linear infinite}
+#landing-page .lp-step:not(:last-child)::before{content:"";position:absolute;z-index:1;top:15px;right:-1px;border-top:5px solid transparent;border-bottom:5px solid transparent;border-left:6px solid #F59E0B;opacity:.9}
+#landing-page .lp-step-icon{position:relative;z-index:2;width:42px;height:42px;margin:0 auto 8px;border-radius:50%;display:grid;place-items:center;background:rgba(15,23,42,.88);border:1px solid rgba(251,191,36,.68);color:#FBBF24;box-shadow:0 5px 18px rgba(0,0,0,.22)}
+#landing-page .lp-step-icon i{font-size:1rem}
+#landing-page .lp-step-icon b{position:absolute;right:-4px;top:-5px;width:17px;height:17px;border-radius:50%;display:grid;place-items:center;background:#F59E0B;color:#111827;font-size:.65rem;line-height:1}
+#landing-page .lp-step strong{display:block;color:#fff;font-size:.76rem;line-height:1.25;margin-bottom:3px}
+#landing-page .lp-step small{display:block;color:#CBD5E1;font-size:.66rem;line-height:1.35}
+@keyframes lpStepFlow{from{background-position:0 0}to{background-position:24px 0}}
 #landing-page .lp-visual{perspective:1600px;min-width:0;animation:lpIn .9s .12s cubic-bezier(.2,.7,.2,1) both}
 #landing-page .lp-frame{width:100%;max-width:700px;margin-left:auto;border-radius:14px;overflow:hidden;background:#0b1220;border:1px solid rgba(255,255,255,.16);box-shadow:0 40px 90px -20px rgba(0,0,0,.75),0 0 0 8px rgba(255,255,255,.04);transform:rotateY(-7deg) rotateX(2deg);transform-origin:right center;transition:transform .5s cubic-bezier(.2,.7,.2,1)}
 #landing-page .lp-frame:hover{transform:rotateY(0) rotateX(0)}
@@ -878,9 +894,149 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
 #landing-page .landing-btn:focus-visible,#landing-page .lp-link:focus-visible{outline:3px solid #fff;outline-offset:3px}
 @keyframes lpIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
 @media (max-width:1000px){#landing-page .lp-hero{grid-template-columns:1fr}#landing-page .lp-frame{margin:0 auto;transform:none}#landing-page .lp-why{grid-template-columns:1fr 1fr}#landing-page .lp-why-intro{grid-column:1/-1}#landing-page .lp-why article{border-left:0;padding-left:0}}
-@media (max-width:560px){#landing-page .lp-why{grid-template-columns:1fr}#landing-page .lp-actions>*{width:100%;justify-content:center}}
-@media (max-height:820px) and (min-width:1001px){#landing-page .lp-copy h2{font-size:clamp(1.8rem,3.1vw,2.7rem);margin-bottom:.7rem}#landing-page .lp-copy p{line-height:1.5;margin-bottom:1rem}#landing-page .lp-why p{font-size:.75rem;line-height:1.42}}
-@media (prefers-reduced-motion:reduce){#landing-page .lp-copy,#landing-page .lp-visual{animation:none}#landing-page .lp-frame{transition:none}}
+@media (max-width:560px){
+ #landing-page .lp-why{grid-template-columns:1fr}
+ #landing-page .lp-actions>*{width:100%;justify-content:center}
+ #landing-page .lp-steps{margin-top:1.25rem}
+ #landing-page .lp-steps-heading{display:block}
+ #landing-page .lp-steps-heading small{display:block;margin-top:3px}
+ #landing-page .lp-steps-track{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:15px}
+ #landing-page .lp-step:nth-child(2)::after,#landing-page .lp-step:nth-child(2)::before{display:none}
+ #landing-page .lp-step:not(:last-child)::after{width:calc(100% - 42px)}
+}
+@media (max-height:820px) and (min-width:1001px){
+ /* Em telas baixas, não comprimir o hero para reservar espaço ao painel inferior.
+    O conteúdo cresce naturalmente e a landing page passa a rolar verticalmente. */
+ #landing-page{overflow-x:hidden;overflow-y:auto}
+ #landing-page .lp{grid-template-rows:auto auto;flex:0 0 auto;min-height:min-content;gap:1.35rem}
+ #landing-page .lp-hero{align-items:start;min-height:auto}
+ #landing-page .lp-copy{align-self:start;min-height:0}
+ #landing-page .lp-steps{margin-top:1rem;padding-bottom:5px}
+ #landing-page .lp-why{position:relative;margin-top:0}
+ #landing-page .lp-copy h2{font-size:clamp(1.8rem,3.1vw,2.7rem);margin-bottom:.7rem}
+ #landing-page .lp-copy p{line-height:1.5;margin-bottom:1rem}
+ #landing-page .lp-why p{font-size:.75rem;line-height:1.42}
+}
+/* Ajuste final de enquadramento: hero mais compacto e conteúdo alinhado à esquerda */
+@media (min-width:1001px) and (min-height:761px){
+ #landing-page{overflow:hidden;padding-top:95px}
+ #landing-page .lp{padding:clamp(.55rem,1.5vh,1rem) max(4%,24px) clamp(.55rem,1.4vh,.95rem);grid-template-rows:minmax(0,1fr) auto;gap:clamp(.65rem,1.35vh,1rem)}
+ #landing-page .lp-hero{align-items:center;min-height:0}
+ #landing-page .lp-copy{min-width:0}
+ #landing-page .lp-copy h2{font-size:clamp(1.9rem,3.25vw,3.15rem);line-height:1.03;margin-bottom:.75rem}
+ #landing-page .lp-copy p{font-size:clamp(.88rem,.96vw,.96rem);line-height:1.48;margin-bottom:1rem;max-width:59ch}
+ #landing-page .landing-btn{padding:13px 26px;font-size:.9rem}
+ #landing-page .lp-link{padding:12px 20px;font-size:.86rem}
+ #landing-page .lp-steps{width:100%;max-width:720px;margin: .85rem 0 0;padding:0}
+ #landing-page .lp-steps-heading{justify-content:flex-start;margin:0 0 8px;gap:9px}
+ #landing-page .lp-steps-track{margin:0;gap:6px}
+ #landing-page .lp-step-icon{width:38px;height:38px;margin-bottom:6px}
+ #landing-page .lp-step:not(:last-child)::after{top:18px}
+ #landing-page .lp-step:not(:last-child)::before{top:13px}
+ #landing-page .lp-why{padding:clamp(.7rem,1.35vh,.95rem) clamp(1rem,1.8vw,1.45rem);gap:clamp(.75rem,1.5vw,1.25rem)}
+ #landing-page .lp-why h3{font-size:1.05rem;margin-bottom:.3rem}
+ #landing-page .lp-why p{font-size:.74rem;line-height:1.38}
+ #landing-page .lp-why article strong{font-size:.84rem}
+ #landing-page .lp-why article i{margin-bottom:.35rem}
+}
+/* Em monitores muito baixos, mantém rolagem como alternativa de acessibilidade. */
+@media (min-width:1001px) and (max-height:760px){
+ #landing-page{overflow-x:hidden;overflow-y:auto}
+ #landing-page .lp{grid-template-rows:auto auto;flex:0 0 auto;min-height:min-content;gap:1rem}
+ #landing-page .lp-copy h2{font-size:clamp(1.8rem,3vw,2.65rem);margin-bottom:.65rem}
+ #landing-page .lp-copy p{font-size:.9rem;line-height:1.42;margin-bottom:.85rem}
+ #landing-page .lp-steps{margin-top:.75rem}
+}
+@media (prefers-reduced-motion:reduce){#landing-page .lp-copy,#landing-page .lp-visual{animation:none}#landing-page .lp-frame{transition:none}#landing-page .lp-step:not(:last-child)::after{animation:none}}
+</style>
+<style id="landing-esquerda">
+/* Landing v4: coluna esquerda enxuta (título, texto, ações). O "como participar" fica abaixo da imagem do GeoPortal.
+   Em telas >= 1001px tudo cabe em uma única tela sem rolagem: os tamanhos acompanham a altura da janela (vh). */
+#landing-page .lp-copy{max-width:620px}
+#landing-page .lp-copy p{color:#D3DCE8;max-width:62ch}
+#landing-page .lp-actions{gap:12px;margin:0}
+#landing-page .landing-btn,#landing-page .lp-link{min-height:46px;padding:0 24px;align-items:center;justify-content:center;line-height:1}
+
+/* Coluna direita: imagem + passo a passo, sempre com a mesma largura */
+#landing-page .lp-visual{--fw:min(100%,700px);display:flex;flex-direction:column;align-items:flex-end;gap:12px}
+#landing-page .lp-frame{width:var(--fw);max-width:none;margin:0}
+#landing-page .lp-steps{width:var(--fw);max-width:none;margin:0;padding:10px 14px 12px;border-radius:14px;background:rgba(15,23,42,.62);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+#landing-page .lp-steps-heading{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:flex-start;gap:2px 10px;margin:0 0 9px}
+#landing-page .lp-steps-heading span{font-size:.9rem;font-weight:700;letter-spacing:0;text-transform:none;color:#fff}
+#landing-page .lp-steps-heading small{font-size:.72rem;color:#AEBBCD}
+#landing-page .lp-steps-track{gap:8px}
+#landing-page .lp-step{padding:0 2px}
+#landing-page .lp-step-icon{width:32px;height:32px;margin:0 auto 6px}
+#landing-page .lp-step-icon i{font-size:.85rem}
+#landing-page .lp-step-icon b{width:15px;height:15px;font-size:.6rem;right:-5px;top:-5px}
+#landing-page .lp-step strong{font-size:.78rem;line-height:1.2;margin-bottom:2px}
+#landing-page .lp-step small{font-size:.68rem;line-height:1.3;color:#B9C5D6}
+#landing-page .lp-step:not(:last-child)::after{left:calc(50% + 21px);top:15px;width:calc(100% - 38px)}
+#landing-page .lp-step:not(:last-child)::before{top:11px;right:-5px}
+
+/* Faixa "Por que este ambiente existe": mais baixa, ícone na mesma linha do título */
+#landing-page .lp-why{grid-template-columns:1.6fr repeat(3,1fr);padding:clamp(.5rem,1.3vh,.9rem) clamp(1rem,1.6vw,1.4rem);gap:clamp(.7rem,1.4vw,1.2rem)}
+#landing-page .lp-why h3{font-size:clamp(.95rem,2vh,1.05rem);margin-bottom:.25rem}
+#landing-page .lp-why p{font-size:clamp(.68rem,1.45vh,.76rem);line-height:1.38}
+#landing-page .lp-why article i{display:inline-block;margin:0 .4rem 0 0;font-size:.9rem}
+#landing-page .lp-why article strong{display:inline;font-size:.82rem;margin:0}
+#landing-page .lp-why article p{margin-top:.2rem}
+
+@media (min-width:1001px){
+ #landing-page{overflow:hidden;padding-top:95px}
+ #landing-page .lp{flex:1;min-height:0;grid-template-rows:minmax(0,1fr) auto;gap:clamp(.45rem,1.4vh,.9rem);padding:clamp(.35rem,1.2vh,.9rem) max(4%,24px) clamp(.5rem,1.4vh,1rem)}
+ #landing-page .lp-hero{align-items:center;min-height:0;gap:clamp(1.5rem,3.6vw,3.5rem)}
+ /* largura da imagem limitada pela altura livre da janela (16:9) */
+ #landing-page .lp-visual{--fw:min(100%,700px,max(260px,calc((100vh - 415px)*1.7778)))}
+ #landing-page .lp-copy h2{font-size:clamp(1.55rem,min(3.1vw,5.4vh),3.1rem);line-height:1.06;margin-bottom:clamp(.55rem,1.6vh,.95rem)}
+ #landing-page .lp-copy p{font-size:clamp(.84rem,min(1vw,2vh),.98rem);line-height:1.5;margin-bottom:clamp(.8rem,2.2vh,1.3rem)}
+ #landing-page .landing-btn,#landing-page .lp-link{min-height:clamp(40px,5.6vh,46px);font-size:.88rem}
+}
+@media (min-width:1001px) and (max-width:1180px){#landing-page .lp-steps-heading small{display:none}}
+@media (min-width:1001px) and (max-height:800px){#landing-page .lp-steps-heading small{display:none}}
+@media (min-width:1001px) and (max-height:760px){#landing-page .lp-step small{display:none}}
+/* Só em janelas minúsculas a rolagem volta, para nada ficar inacessível */
+@media (min-width:1001px) and (max-height:520px){#landing-page{overflow-y:auto}#landing-page .lp{flex:0 0 auto;min-height:min-content;grid-template-rows:auto auto}}
+@media (max-width:1000px){#landing-page .lp-copy{max-width:680px}#landing-page .lp-visual{align-items:center}}
+@media (max-width:560px){#landing-page .lp-steps{padding:12px}}
+
+/* Ajuste solicitado: desce mais o conjunto textual e os botões, mantendo-os agrupados */
+@media (min-width:1001px){
+  #landing-page .lp-copy{
+    position:relative;
+    top:clamp(28px,4vh,50px);
+  }
+}
+</style>
+<style id="landing-ajuste-final">
+/* Ajuste final da landing (telas >= 1001px)
+   1) Texto da esquerda (título, parágrafo e botões) centralizado na vertical em relação às figuras da direita.
+      Para descer ou subir o texto, mude --texto-desce (ex.: 12px desce um pouco, -12px sobe).
+   2) Figuras da direita (print do GeoPortal + "É simples participar") menores, sempre com a mesma largura.
+      Largura máxima do mapa: --fw-max. */
+@media (min-width:1001px){
+  #landing-page .lp-copy{
+    --texto-desce:0px;
+    top:var(--texto-desce);
+    align-self:center;
+    margin-bottom:0;
+  }
+  #landing-page .lp-visual{
+    --fw-max:580px;
+    --fw:min(100%,var(--fw-max),43vw,max(250px,calc((100vh - 415px)*1.48)));
+    align-self:center;
+  }
+  /* Caixa "É simples participar": um pouco menor que o mapa (90% da largura) e mais compacta */
+  #landing-page .lp-steps{
+    width:calc(var(--fw)*.9);
+    padding:8px 12px 10px;
+    /* centralizada sob o mapa: parte da borda direita do mapa e recua metade da diferença de largura
+       (5% de --fw), menos 1,2% que compensa a inclinação 3D da moldura. */
+    align-self:flex-end;
+    margin-right:calc(var(--fw)*.038);
+    transform:none;
+  }
+}
 </style>
 </head>
 <body>
@@ -922,6 +1078,34 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
                         <img src="./static/fundo.png" alt="Print do Ambiente">
                     </div>
                 </div>
+                <section class="lp-steps" aria-label="Como adicionar um dado ao GeoPortal">
+                    <div class="lp-steps-heading">
+                        <span>É simples participar</span>
+                        <small>Quatro passos para compartilhar um dado geoespacial</small>
+                    </div>
+                    <div class="lp-steps-track">
+                        <article class="lp-step">
+                            <div class="lp-step-icon"><i class="fas fa-user-check" aria-hidden="true"></i><b>1</b></div>
+                            <strong>Faça login</strong>
+                            <small>Acesse sua conta</small>
+                        </article>
+                        <article class="lp-step">
+                            <div class="lp-step-icon"><i class="fas fa-map-location-dot" aria-hidden="true"></i><b>2</b></div>
+                            <strong>Escolha no mapa</strong>
+                            <small>Localize o território</small>
+                        </article>
+                        <article class="lp-step">
+                            <div class="lp-step-icon"><i class="fas fa-file-arrow-up" aria-hidden="true"></i><b>3</b></div>
+                            <strong>Cadastre o dado</strong>
+                            <small>GeoJSON, Shapefile ZIP ou link de serviço</small>
+                        </article>
+                        <article class="lp-step">
+                            <div class="lp-step-icon"><i class="fas fa-eye" aria-hidden="true"></i><b>4</b></div>
+                            <strong>Visualize</strong>
+                            <small>Finalize e veja no mapa</small>
+                        </article>
+                    </div>
+                </section>
             </div>
         </section>
         <section class="lp-why" aria-labelledby="lp-why-t">
