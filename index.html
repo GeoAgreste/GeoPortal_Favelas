@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ComMap-TEC | GeoPortal de Favelas</title>
+<title>ComMap-TEC | GeoPortal - Geodados de Favelas</title>
 
 <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -821,6 +821,40 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
 .admin-dashboard h3{margin-bottom:10px;color:var(--color-primary);font-size:1rem}
 @media(max-width:700px){.dashboard-cards{grid-template-columns:1fr}.landing-auth-actions{width:100%}}
 </style>
+<style id="landing-refino">
+/* Refino visual da landing: mesma identidade (slate + âmbar), mesmo conteúdo */
+#landing-page{background:linear-gradient(105deg,rgba(7,15,29,.82) 0%,rgba(7,15,29,.55) 55%,rgba(7,15,29,.35) 100%),url('./static/favela-comunidade.webp') center/cover no-repeat #101827}
+#landing-page .landing-header{padding:.8rem max(5%,24px);background:rgba(15,23,42,.94);border-bottom:2px solid var(--color-secondary)!important;backdrop-filter:blur(14px)}
+#landing-page .landing-logo{height:58px;width:58px;box-shadow:0 0 0 4px rgba(245,158,11,.18)}
+#landing-page .landing-brand-text h1{font-size:1.3rem;letter-spacing:.2px;line-height:1.15}
+#landing-page .landing-brand-text span{color:var(--color-secondary);letter-spacing:.14em;font-size:.72rem}
+#landing-page .landing-auth-actions{gap:10px}
+#landing-page .landing-auth-actions button,#landing-page .landing-auth-actions .btn-saiba-mais{display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 18px;border-radius:10px;font-size:.88rem;font-weight:700;text-decoration:none;transition:background .2s,border-color .2s,transform .2s}
+#landing-page .landing-auth-actions button.primary{background:var(--color-secondary);border-color:var(--color-secondary);color:#111827}
+#landing-page .landing-auth-actions button.primary:hover{background:var(--color-secondary-hover);border-color:var(--color-secondary-hover)}
+#landing-page .landing-auth-actions .btn-saiba-mais{background:transparent;border:1px solid rgba(255,255,255,.3);color:#fff}
+#landing-page .landing-auth-actions .btn-saiba-mais:hover{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.55)}
+#landing-page .landing-content{grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);max-width:1360px;padding:clamp(1rem,3vh,2rem) max(5%,24px);gap:clamp(1.5rem,3.5vw,3.2rem);overflow:hidden}
+#landing-page .landing-text{min-width:0;max-height:100%;overflow-y:auto;background:rgba(248,250,252,.94);border:1px solid rgba(255,255,255,.6);border-radius:16px;padding:clamp(22px,2.6vw,38px);box-shadow:0 24px 64px rgba(0,0,0,.35);scrollbar-width:thin}
+#landing-page .landing-text h2{font-size:clamp(1.65rem,2.5vw,2.25rem);line-height:1.12;letter-spacing:-.01em;margin-bottom:1rem;font-weight:800}
+#landing-page .landing-text h2 span{color:var(--color-secondary-hover)}
+#landing-page .landing-text>p{font-size:.95rem;line-height:1.6;text-align:left;max-width:68ch;margin-bottom:1.15rem}
+#landing-page .highlight-box{background:#fff;border:1px solid var(--color-border);border-left:4px solid var(--color-secondary);border-radius:0 12px 12px 0;padding:1.1rem 1.25rem;box-shadow:0 1px 3px rgba(15,23,42,.06)}
+#landing-page .highlight-box h3{font-size:1rem;color:var(--color-primary);margin-bottom:.45rem}
+#landing-page .highlight-box>p{font-size:.88rem;line-height:1.5;text-align:left;margin-bottom:.85rem}
+#landing-page .why-list{list-style:none;display:grid;gap:.7rem}
+#landing-page .why-list li{display:grid;grid-template-columns:34px 1fr;gap:12px;align-items:start;font-size:.86rem;line-height:1.45;color:var(--color-text-main)}
+#landing-page .why-list li>i{width:34px;height:34px;display:grid;place-items:center;border-radius:9px;background:#FFF4D6;color:var(--color-secondary-hover);font-size:.9rem}
+#landing-page .why-list strong{display:block;color:var(--color-primary);font-size:.9rem;margin-bottom:1px}
+#landing-page .landing-visual{gap:1.25rem}
+#landing-page .landing-mockup{max-width:680px;border-width:4px;border-radius:14px;box-shadow:0 28px 70px rgba(0,0,0,.5),0 0 0 1px rgba(255,255,255,.08)}
+#landing-page .landing-btn{padding:15px 34px;border-radius:12px;font-size:1rem;letter-spacing:.12em;color:#111827;box-shadow:0 12px 28px -8px rgba(245,158,11,.55)}
+#landing-page .landing-btn:hover{transform:translateY(-2px);color:#111827}
+#landing-page button:focus-visible,#landing-page a:focus-visible{outline:3px solid #fff;outline-offset:3px}
+@media (max-width:900px){#landing-page .landing-content{grid-template-columns:1fr;overflow-y:auto}#landing-page .landing-text{max-height:none;overflow:visible}#landing-page .landing-header{justify-content:center}}
+@media (max-height:900px) and (min-width:901px){#landing-page .landing-content{padding-top:.8rem;padding-bottom:.8rem}#landing-page .landing-text{padding:20px 28px}#landing-page .landing-text h2{font-size:1.6rem;margin-bottom:.6rem}#landing-page .landing-text>p{font-size:.88rem;line-height:1.5;margin-bottom:.8rem}#landing-page .highlight-box{padding:.8rem 1rem}#landing-page .highlight-box>p{font-size:.82rem;line-height:1.42;margin-bottom:.6rem}#landing-page .why-list{gap:.5rem}#landing-page .why-list li{grid-template-columns:30px 1fr;gap:10px;font-size:.8rem;line-height:1.38}#landing-page .why-list li>i{width:30px;height:30px;font-size:.8rem}#landing-page .why-list strong{font-size:.85rem}}
+@media (prefers-reduced-motion:reduce){#landing-page *{transition:none!important}}
+</style>
 </head>
 <body>
 
@@ -850,12 +884,13 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
             <p>O <strong>ComMap</strong> constitui um ecossistema de pesquisa e extensão voltado a explorar, disseminar e co-desenhar possibilidades de integração entre ferramentas e métodos de mapeamento comunitário. Mediante o emprego de recursos cartográficos abertos e inovadores, a iniciativa articula-se com (e para) usuários de territórios vulnerabilizados, promovendo a formação de atores locais na apropriação prática, técnica e crítica das geotecnologias.</p>
             
             <div class="highlight-box">
-                <strong>Por que este ambiente existe?</strong><br><br>
-                Dados institucionais tradicionais costumam ser estáticos e muitas vezes não capturam a dinâmica real dos territórios. Precisamos de uma plataforma que una bases mapeadas a um ambiente de inserção colaborativa por três motivos centrais:
-                <br><br>
-                • <strong>Dinamicidade e Atualização:</strong> As comunidades mudam rápido; a inserção direta preenche lacunas que os órgãos oficiais demoram a atualizar.<br>
-                • <strong>Protagonismo Local:</strong> A própria comunidade produz e gere seus dados, garantindo soberania sobre as informações do seu espaço.<br>
-                • <strong>Complementaridade:</strong> Une o conhecimento técnico institucional ao saber cotidiano de quem vive e constrói o território.
+                <h3>Por que este ambiente existe?</h3>
+                <p>Dados institucionais tradicionais costumam ser estáticos e muitas vezes não capturam a dinâmica real dos territórios. Precisamos de uma plataforma que una bases mapeadas a um ambiente de inserção colaborativa por três motivos centrais:</p>
+                <ul class="why-list">
+                    <li><i class="fas fa-rotate" aria-hidden="true"></i><div><strong>Dinamicidade e Atualização</strong>As comunidades mudam rápido; a inserção direta preenche lacunas que os órgãos oficiais demoram a atualizar.</div></li>
+                    <li><i class="fas fa-people-group" aria-hidden="true"></i><div><strong>Protagonismo Local</strong>A própria comunidade produz e gere seus dados, garantindo soberania sobre as informações do seu espaço.</div></li>
+                    <li><i class="fas fa-puzzle-piece" aria-hidden="true"></i><div><strong>Complementaridade</strong>Une o conhecimento técnico institucional ao saber cotidiano de quem vive e constrói o território.</div></li>
+                </ul>
             </div>
         </div>
         
@@ -1726,7 +1761,8 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
     function criarTileLayerComFallback(layer,opts,prep){
         const lyr=L.tileLayer(prep.urls[0],Object.assign({minZoom:0,maxZoom:24,maxNativeZoom:22,tileSize:256,tms:false,attribution:prep.attribution,updateWhenIdle:true,keepBuffer:3},opts||{}));
         let idx=0,ok=0,err=0,since=0;
-        lyr.on('tileload',()=>{ok++;if(layer.loadError){delete layer.loadError;renderizarListaCamadasGeodata();}});
+        lyr._tilesOk=new Map();
+        lyr.on('tileload',e=>{ok++;if(e&&e.coords){const c=e.coords;lyr._tilesOk.set(c.z+'/'+c.x+'/'+c.y,{z:c.z,x:c.x,y:c.y});}if(layer.loadError){delete layer.loadError;renderizarListaCamadasGeodata();}});
         lyr.on('tileerror',()=>{
             err++;since++;
             if(ok===0&&since>=3&&idx<prep.urls.length-1){
@@ -1848,10 +1884,61 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
         renderizarListaCamadasGeodata();
     }
 
-    function irParaCamadaGeodata(id){
+    // --- Zoom para a camada: STAC/OAM -> TileJSON -> varredura da pirâmide de tiles ---
+    function _tileBounds(z,x,y){
+        const n=Math.pow(2,z),lng=v=>v/n*360-180,lat=v=>Math.atan(Math.sinh(Math.PI*(1-2*v/n)))*180/Math.PI;
+        return L.latLngBounds([lat(y+1),lng(x)],[lat(y),lng(x+1)]);
+    }
+    function _tileExiste(url){
+        return new Promise(res=>{const im=new Image();let t=setTimeout(()=>res(false),6000);im.onload=()=>{clearTimeout(t);res(true);};im.onerror=()=>{clearTimeout(t);res(false);};im.src=url;});
+    }
+    async function _boundsTileJSON(lyr){
+        const base=String(lyr._url||'').split('{z}')[0].replace(/\/+$/,'');
+        for(const u of [base+'/tiles.json',base+'/tilejson.json',base+'.json']){
+            try{const r=await fetch(u);if(!r.ok)continue;const j=await r.json();const b=j.bounds;
+                if(Array.isArray(b)&&b.length>=4&&b.every(Number.isFinite)&&!(b[0]<=-180&&b[2]>=180))return L.latLngBounds([b[1],b[0]],[b[3],b[2]]);}catch(_){}
+        }
+        return null;
+    }
+    async function _boundsPorTiles(lyr){
+        const ok=[...(lyr._tilesOk||new Map()).values()];
+        if(!ok.length) return null;
+        const seed=ok.reduce((a,b)=>b.z>a.z?b:a);
+        const tpl=u=>(z,x,y)=>L.Util.template(u.replace('{-y}','{y}'),{s:'a',z:z,x:x,y:((lyr.options.tms||String(lyr._url).includes('{-y}'))?Math.pow(2,z)-1-y:y),r:''});
+        const mk=tpl(lyr._url);
+        // sobe na pirâmide até o menor nível que ainda existe (cobertura mais ampla)
+        let zL=seed.z,xL=seed.x,yL=seed.y;
+        for(let k=0;k<7&&zL>8;k++){
+            const nz=zL-1,nx=xL>>1,ny=yL>>1;
+            if(await _tileExiste(mk(nz,nx,ny))){zL=nz;xL=nx;yL=ny;}else break;
+        }
+        // varre os vizinhos num nível mais fino para delimitar a área
+        const zF=Math.min(zL+2,seed.z),f=1<<(zF-zL),found=new Set(),seen=new Set(),fila=[];
+        for(let dx=0;dx<f;dx++)for(let dy=0;dy<f;dy++)fila.push([xL*f+dx,yL*f+dy]);
+        let probes=0;
+        while(fila.length&&probes<90){
+            const lote=fila.splice(0,8);
+            const rs=await Promise.all(lote.map(([x,y])=>{const k=x+'/'+y;if(seen.has(k))return false;seen.add(k);probes++;return _tileExiste(mk(zF,x,y));}));
+            lote.forEach(([x,y],i)=>{if(!rs[i])return;found.add(x+'/'+y);
+                [[1,0],[-1,0],[0,1],[0,-1]].forEach(([a,b])=>{if(!seen.has((x+a)+'/'+(y+b)))fila.push([x+a,y+b]);});});
+        }
+        if(!found.size) return _tileBounds(seed.z,seed.x,seed.y);
+        let b=null;
+        found.forEach(k=>{const [x,y]=k.split('/').map(Number);const tb=_tileBounds(zF,x,y);b=b?b.extend(tb):L.latLngBounds(tb.getSouthWest(),tb.getNorthEast());});
+        return b;
+    }
+    async function irParaCamadaGeodata(id){
         const l=camadasLeaflet.get(id);
-        if(l&&l._bounds) map.fitBounds(l._bounds,{maxZoom:19});
-        else showToast('Área da imagem não disponível; navegue manualmente até a ortofoto.','info');
+        if(!l) return;
+        if(l.getBounds&&!l._url){try{const b=l.getBounds();if(b.isValid()){map.fitBounds(b,{maxZoom:19,padding:[30,30]});return;}}catch(_){}}
+        if(l._bounds){map.fitBounds(l._bounds,{maxZoom:19,padding:[30,30]});return;}
+        showToast('Localizando a área da ortofoto…','info');
+        let b=null;
+        try{ if(l._oamIds) b=await obterBoundsOAM(l._oamIds); }catch(_){}
+        if(!b){ try{ b=await _boundsTileJSON(l); }catch(_){} }
+        if(!b){ try{ b=await _boundsPorTiles(l); }catch(_){} }
+        if(b&&b.isValid()){l._bounds=b;map.fitBounds(b,{maxZoom:19,padding:[30,30]});}
+        else showToast('Não foi possível detectar a área. Aproxime o mapa da ortofoto até os tiles aparecerem e tente de novo.','info');
     }
 
     function editarCamadaGeodata(id){
