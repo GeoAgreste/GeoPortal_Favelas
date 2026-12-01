@@ -855,10 +855,19 @@ def dashboard_data():
                 ) d WHERE estado <> '' GROUP BY estado ORDER BY estado
             """)
             by_state = [{"estado": r["estado"], "total": r["total"]} for r in cur.fetchall()]
-            cur.execute("SELECT COUNT(*) FROM commap_bases WHERE owner_user_id=%s", (user_id,)) if user_id else cur.execute("SELECT 0")
-            own_bases = cur.fetchone()[0]
-            cur.execute("SELECT COUNT(*) FROM commap_layers WHERE owner_user_id=%s", (user_id,)) if user_id else cur.execute("SELECT 0")
-            own_layers = cur.fetchone()[0]
+            # RealDictCursor retorna linhas indexadas pelo nome da coluna,
+            # portanto os COUNTs precisam de alias e acesso por chave.
+            if user_id:
+                cur.execute("SELECT COUNT(*) AS total FROM commap_bases WHERE owner_user_id=%s", (user_id,))
+            else:
+                cur.execute("SELECT 0 AS total")
+            own_bases = int(cur.fetchone()["total"] or 0)
+
+            if user_id:
+                cur.execute("SELECT COUNT(*) AS total FROM commap_layers WHERE owner_user_id=%s", (user_id,))
+            else:
+                cur.execute("SELECT 0 AS total")
+            own_layers = int(cur.fetchone()["total"] or 0)
             return jsonify({"total_dados": totals["total_dados"], "dados_compartilhados": totals["dados_compartilhados"], "meus_dados": own_bases + own_layers, "total_bases": own_bases, "total_camadas": own_layers, "por_estado": by_state, "role": "admin" if is_admin else "user"})
     finally:
         conn.close()
