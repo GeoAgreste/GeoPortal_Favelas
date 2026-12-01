@@ -766,6 +766,18 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
  .search-container { width: 180px; }
  .btn-saiba-mais { font-size: 0.75rem; padding: 6px 10px; }
 }
+
+    .btn-add-geodata{position:absolute;top:20px;right:20px;z-index:1200;background:#0f766e;color:#fff;border:0;border-radius:24px;padding:11px 16px;font-weight:700;box-shadow:0 3px 12px #0003;cursor:pointer}
+    .btn-add-geodata:hover{background:#115e59}
+    .geodata-panel{display:none;position:absolute;top:68px;right:20px;z-index:1200;width:min(360px,calc(100vw - 40px));max-height:55vh;overflow:auto;background:#fff;border:1px solid var(--color-border);border-radius:12px;box-shadow:0 8px 28px #0003}
+    .geodata-panel.open{display:block}.geodata-panel-head{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;background:#f8fafc;border-bottom:1px solid var(--color-border)}
+    .geodata-panel-head button{border:0;background:transparent;font-size:24px;cursor:pointer;color:#475569}.geodata-layer-list{padding:8px 12px}
+    .geodata-layer-row{display:grid;grid-template-columns:24px 1fr auto;gap:8px;align-items:center;padding:10px 2px;border-bottom:1px solid #edf0f4;font-size:13px}
+    .geodata-layer-row:last-child{border-bottom:0}.geodata-layer-row small{display:block;color:#64748b;margin-top:2px}.geodata-layer-row a{font-size:12px;color:#0f766e;text-decoration:none;font-weight:700}
+    .geodata-modal-content{width:min(560px,calc(100vw - 28px));max-height:90vh;overflow:auto}.geodata-help{font-size:13px;color:#64748b;margin-bottom:12px;line-height:1.5}
+    .geodata-oam-info{background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:11px;font-size:13px;line-height:1.5;margin:10px 0 16px;color:#1e3a8a}.geodata-oam-info a{font-weight:700;color:#1d4ed8}
+    @media(max-width:700px){.btn-add-geodata{top:12px;right:12px;padding:9px 12px;font-size:12px}.geodata-panel{top:58px;right:10px}.btn-contribuir-flutuante{top:auto!important;bottom:18px!important;right:12px!important}}
+
 </style>
 
 </head>
@@ -863,6 +875,8 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
         <div class="btn-contribuir-flutuante" id="btnToggleEtiqueta" onclick="toggleModoEtiqueta()" title="Sugerir e cadastrar nova base no mapa">
             <i class="fas fa-map-marker-alt"></i> Cadastrar um novo Dado
         </div>
+        <button class="btn-add-geodata" onclick="abrirGerenciadorCamadas()"><i class="fas fa-layer-group"></i> Adicionar / Gerenciar Camadas</button>
+        <div class="geodata-panel" id="geodataPanel"><div class="geodata-panel-head"><strong><i class="fas fa-layer-group"></i> Camadas adicionadas</strong><button onclick="fecharGerenciadorCamadas()" aria-label="Fechar">×</button></div><div id="geodataLayerList" class="geodata-layer-list"><small>Carregando camadas...</small></div></div>
     </div>
 
 <div class="estado-floating-toolbar" id="estado-toolbar">
@@ -1039,6 +1053,22 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
             </button>
         </div>
     </div>
+</div>
+
+<div class="modal-overlay" id="geodataModal">
+  <div class="modal-content user-modal geodata-modal-content">
+    <div class="modal-header"><h2><i class="fas fa-layer-group"></i> Adicionar dado geoespacial</h2><button class="btn-close" style="color:white;padding:0" onclick="fecharModalGeodata()"><i class="fas fa-times"></i></button></div>
+    <div class="modal-body user-body">
+      <p class="geodata-help">Os dados adicionados ficam registrados no banco Neon e disponíveis para todos os usuários do GeoPortal.</p>
+      <div class="form-group"><label>Tipo de dado</label><select id="geoTipo" onchange="alternarCamposGeodata()"><option value="GEOJSON">Arquivo GeoJSON (.geojson / .json)</option><option value="WMS">Serviço WMS</option><option value="WFS">Serviço WFS</option><option value="OAM">Ortofoto OpenAerialMap (XYZ)</option></select></div>
+      <div class="form-group"><label>Nome para exibição</label><input id="geoNome" type="text" placeholder="Ex.: Ortofoto do território / Limites de assentamentos"></div>
+      <div class="form-group" id="geoFileGroup"><label>Arquivo GeoJSON (máximo 8 MB)</label><input id="geoFile" type="file" accept=".geojson,.json,application/geo+json,application/json"></div>
+      <div class="form-group" id="geoUrlGroup" style="display:none"><label id="geoUrlLabel">URL do serviço</label><input id="geoUrl" type="url" placeholder="https://servidor/ows"></div>
+      <div class="form-group" id="geoLayerGroup" style="display:none"><label>Nome técnico da camada (WMS: layers / WFS: typeName)</label><input id="geoLayerName" type="text" placeholder="workspace:nome_da_camada"></div>
+      <div class="geodata-oam-info" id="geoOamHelp" style="display:none"><i class="fas fa-external-link-alt"></i> Busque uma ortofoto no <a href="https://map.openaerialmap.org/" target="_blank" rel="noopener">OpenAerialMap</a>, copie a URL XYZ do serviço e cole aqui. A URL precisa conter {z}, {x} e {y}.</div>
+      <button class="btn-submit" onclick="salvarCamadaGeodata()"><i class="fas fa-cloud-upload-alt"></i> Salvar e disponibilizar camada</button>
+    </div>
+  </div>
 </div>
 
 <div id="toast-container" class="toast-container"></div>
@@ -1327,18 +1357,14 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
 
     async function apiRequest(path, options = {}) {
         const normalizedPath = path.startsWith('/') ? path : `/${path}`;
-        // Só envia Content-Type quando há corpo JSON. Em requisições GET,
-        // isso evita um preflight OPTIONS desnecessário no GitHub Pages -> Render.
-        const requestHeaders = { ...(options.headers || {}) };
-        const hasBody = options.body !== undefined && options.body !== null;
-        if (hasBody && !Object.keys(requestHeaders).some(h => h.toLowerCase() === 'content-type')) {
-            requestHeaders['Content-Type'] = 'application/json';
+        const headers = { ...(options.headers || {}) };
+        if (options.body !== undefined && options.body !== null && !Object.keys(headers).some(k => k.toLowerCase() === 'content-type')) {
+            headers['Content-Type'] = 'application/json';
         }
-
         const response = await fetch(`${GEOPORTAL_API_BASE}${normalizedPath}`, {
             ...options,
             credentials: 'include',
-            headers: requestHeaders
+            headers
         });
         const data = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(data.error || `Erro HTTP ${response.status}`);
@@ -1371,11 +1397,13 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
     const map = L.map('map', { zoomControl: false }).setView([-14.235, -51.925], 4);
     L.control.zoom({ position: 'topleft' }).addTo(map);
 
-    const cartoLight = L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', { attribution: '© OpenStreetMap, © CartoDB' });
-    const esriSat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { attribution: '© Esri' });
-    cartoLight.addTo(map);
-
-    L.control.layers({ "Topográfico (Carto)": cartoLight, "Satélite (Esri)": esriSat }, {}, {position: 'topright'}).addTo(map);
+    // Mapas-base solicitados. Google é carregado por endpoint de tiles, sem chave;
+    // a disponibilidade/termos do provedor podem mudar independentemente do GeoPortal.
+    const googleSat = L.tileLayer('https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}', { maxZoom: 21, attribution: '© Google' });
+    const googleHybrid = L.tileLayer('https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}', { maxZoom: 21, attribution: '© Google' });
+    const osmBase = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap contributors' });
+    googleSat.addTo(map);
+    L.control.layers({ "Google Satélite": googleSat, "Google Híbrido": googleHybrid, "OpenStreetMap (OSM)": osmBase }, {}, {position: 'topright'}).addTo(map);
 
     const coordControl = L.control({position: 'bottomright'});
     coordControl.onAdd = function(map) {
@@ -1390,6 +1418,94 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
     });
 
     const layerGrupoEtiquetas = L.layerGroup().addTo(map);
+
+    // Camadas dinâmicas cadastradas no Neon (GeoJSON, WMS, WFS e OAM XYZ).
+    let camadasGeodata = [];
+    const camadasLeaflet = new Map();
+    const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+    function abrirGerenciadorCamadas(){
+        document.getElementById('geodataModal').style.display='flex';
+        document.getElementById('geodataPanel').classList.add('open');
+        carregarCamadasGeodata();
+    }
+    function fecharGerenciadorCamadas(){document.getElementById('geodataPanel').classList.remove('open');}
+    function fecharModalGeodata(){document.getElementById('geodataModal').style.display='none';}
+    function alternarCamposGeodata(){
+        const tipo=document.getElementById('geoTipo').value;
+        document.getElementById('geoFileGroup').style.display=tipo==='GEOJSON'?'block':'none';
+        document.getElementById('geoUrlGroup').style.display=tipo==='GEOJSON'?'none':'block';
+        document.getElementById('geoLayerGroup').style.display=['WMS','WFS'].includes(tipo)?'block':'none';
+        document.getElementById('geoOamHelp').style.display=tipo==='OAM'?'block':'none';
+        document.getElementById('geoUrlLabel').textContent=tipo==='OAM'?'URL XYZ da ortofoto':'URL do serviço';
+        document.getElementById('geoUrl').placeholder=tipo==='OAM'?'https://.../{z}/{x}/{y}.png':'https://servidor/ows';
+    }
+    async function carregarCamadasGeodata(){
+        try{
+            const result=await apiRequest('/api/layers'); camadasGeodata=result.layers||[];
+            renderizarListaCamadasGeodata();
+            for(const layer of camadasGeodata){if(!camadasLeaflet.has(layer.id)) await criarLayerLeaflet(layer);}
+            renderizarListaCamadasGeodata();
+        }catch(e){document.getElementById('geodataLayerList').innerHTML='<small>Não foi possível carregar as camadas: '+escapeHtml(e.message)+'</small>';}
+    }
+    async function criarLayerLeaflet(layer){
+        try{
+            let leafletLayer;
+            if(layer.tipo==='GEOJSON'){
+                const data=await apiRequest('/api/layers/'+layer.id+'/data');
+                leafletLayer=L.geoJSON(data,{style:{color:'#f59e0b',weight:2,fillOpacity:.18},pointToLayer:(f,ll)=>L.circleMarker(ll,{radius:6,color:'#b45309',fillColor:'#f59e0b',fillOpacity:.8}),onEachFeature:(feature,featureLayer)=>{const props=feature.properties||{};const rows=Object.entries(props).slice(0,30).map(([k,v])=>'<div><b>'+escapeHtml(k)+':</b> '+escapeHtml(typeof v==='object'?JSON.stringify(v):v)+'</div>').join('');if(rows)featureLayer.bindPopup('<div style="max-height:220px;overflow:auto;font-size:12px">'+rows+'</div>');}});
+            }else if(layer.tipo==='WMS'){
+                leafletLayer=L.tileLayer.wms(layer.url,{layers:layer.nome_camada,format:'image/png',transparent:true,version:'1.1.1',attribution:'WMS'});
+            }else if(layer.tipo==='OAM'){
+                if(!layer.url.includes('{z}')||!layer.url.includes('{x}')||!layer.url.includes('{y}')) throw new Error('URL XYZ precisa conter {z}, {x} e {y}.');
+                leafletLayer=L.tileLayer(layer.url,{maxZoom:22,attribution:'© OpenAerialMap'});
+            }else if(layer.tipo==='WFS'){
+                const data=await apiRequest('/api/layers/'+layer.id+'/features');
+                leafletLayer=L.geoJSON(data,{style:{color:'#7c3aed',weight:2,fillOpacity:.15},pointToLayer:(f,ll)=>L.circleMarker(ll,{radius:5,color:'#6d28d9'}),onEachFeature:(feature,featureLayer)=>{const props=feature.properties||{};const rows=Object.entries(props).slice(0,30).map(([k,v])=>'<div><b>'+escapeHtml(k)+':</b> '+escapeHtml(typeof v==='object'?JSON.stringify(v):v)+'</div>').join('');if(rows)featureLayer.bindPopup('<div style="max-height:220px;overflow:auto;font-size:12px">'+rows+'</div>');}});
+            }
+            if(leafletLayer){camadasLeaflet.set(layer.id,leafletLayer); leafletLayer.addTo(map);}
+        }catch(e){console.warn('Camada '+layer.id+':',e); layer.loadError=e.message;}
+    }
+    function renderizarListaCamadasGeodata(){
+        const el=document.getElementById('geodataLayerList');
+        if(!camadasGeodata.length){el.innerHTML='<small>Nenhuma camada adicional cadastrada. Use o botão acima para adicionar.</small>';return;}
+        el.innerHTML=camadasGeodata.map(l=>{
+            const active=camadasLeaflet.has(l.id)&&map.hasLayer(camadasLeaflet.get(l.id));
+            const href=l.tipo==='GEOJSON'?GEOPORTAL_API_BASE+'/api/layers/'+l.id+'/geojson':(l.tipo==='WFS'?GEOPORTAL_API_BASE+'/api/layers/'+l.id+'/features?download=1':l.url);
+            return `<div class="geodata-layer-row"><input type="checkbox" ${active?'checked':''} onchange="alternarCamadaGeodata(${l.id},this.checked)" aria-label="Ligar ou desligar ${escapeHtml(l.nome)}"><div><strong>${escapeHtml(l.nome)}</strong><small>${escapeHtml(l.tipo)}${l.loadError?' · '+escapeHtml(l.loadError):''}</small></div><a href="${escapeHtml(href)}" target="_blank" rel="noopener" ${l.tipo==='GEOJSON'?'download':''}>${l.tipo==='GEOJSON'?'Baixar':'Abrir'}</a></div>`;
+        }).join('');
+    }
+    async function alternarCamadaGeodata(id,enabled){
+        let l=camadasLeaflet.get(id);
+        if(!l){const meta=camadasGeodata.find(x=>x.id===id);if(meta) await criarLayerLeaflet(meta);l=camadasLeaflet.get(id);}
+        if(!l)return;
+        if(enabled)l.addTo(map);else map.removeLayer(l);
+        renderizarListaCamadasGeodata();
+    }
+    async function salvarCamadaGeodata(){
+        const tipo=document.getElementById('geoTipo').value, nome=document.getElementById('geoNome').value.trim();
+        if(!nome){showToast('Informe o nome da camada.','error');return;}
+        try{
+            let result;
+            if(tipo==='GEOJSON'){
+                const file=document.getElementById('geoFile').files[0];
+                if(!file){showToast('Selecione um arquivo GeoJSON.','error');return;}
+                const fd=new FormData();fd.append('file',file);fd.append('nome',nome);
+                const response=await fetch(GEOPORTAL_API_BASE+'/api/layers/geojson',{method:'POST',credentials:'include',body:fd});
+                result=await response.json();if(!response.ok)throw new Error(result.error||'Falha no envio do GeoJSON.');
+            }else{
+                const url=document.getElementById('geoUrl').value.trim(), nome_camada=document.getElementById('geoLayerName').value.trim();
+                if(!url){showToast('Informe a URL.','error');return;}
+                if(tipo==='OAM'&&(!url.includes('{z}')||!url.includes('{x}')||!url.includes('{y}')))throw new Error('A URL da ortofoto deve conter {z}, {x} e {y}.');
+                if(['WMS','WFS'].includes(tipo)&&!nome_camada)throw new Error('Informe o nome técnico da camada.');
+                result=await apiRequest('/api/layers',{method:'POST',body:JSON.stringify({nome,tipo,url,nome_camada})});
+            }
+            if(!result.id)throw new Error(result.error||'Não foi possível salvar a camada.');
+            document.getElementById('geoNome').value='';document.getElementById('geoUrl').value='';document.getElementById('geoLayerName').value='';document.getElementById('geoFile').value='';
+            fecharModalGeodata();await carregarCamadasGeodata();showToast('Camada salva no Neon e adicionada ao mapa!','success');
+        }catch(e){showToast(e.message||'Erro ao salvar camada.','error');console.error(e);}
+    }
+    carregarCamadasGeodata();
 
     let geojsonLayer;
     let baseAtualFiltro = [];
