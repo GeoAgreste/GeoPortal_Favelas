@@ -777,7 +777,7 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
 <div id="landing-page">
     <header class="landing-header">
         <div class="landing-brand-group">
-            <img src="/static/1_logo_color_ComMap.png" alt="ComMap-TEC Logo" class="landing-logo" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'70\' height=\'70\' fill=\'%23F59E0B\' viewBox=\'0 0 16 16\'><path d=\'M8 16s6-5.686 6-10A6 6 0 0 0 2 6c0 4.314 6 10 6 10zm0-7a3 3 0 1 1 0-6 3 3 0 0 1 0 6z\'/></svg>'">
+            <img src="./static/1_logo_color_ComMap.png" alt="ComMap-TEC Logo" class="landing-logo" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'70\' height=\'70\' fill=\'%23F59E0B\' viewBox=\'0 0 16 16\'><path d=\'M8 16s6-5.686 6-10A6 6 0 0 0 2 6c0 4.314 6 10 6 10zm0-7a3 3 0 1 1 0-6 3 3 0 0 1 0 6z\'/></svg>'">
             <div class="landing-brand-text">
                 <h1>GeoPortal de Dados de Favela</h1>
                 <span>ComMap-TEC</span>
@@ -814,7 +814,7 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
                     <p style="font-size: 0.9rem;">Insira aqui a captura de tela do GeoPortal em funcionamento.</p>
                 </div>
                 
-                <img src="/static/fundo.png" alt="Print do Ambiente">
+                <img src="./static/fundo.png" alt="Print do Ambiente">
             </div>
             
             <button class="landing-btn" onclick="entrarNoApp()">
@@ -842,7 +842,7 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
 
     <div class="header-right">
         <div class="header-logo">
-            <img src="/static/1_logo_color_ComMap.png" alt="ComMap-TEC Logo" class="logo-img" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'50\' height=\'50\' fill=\'%23F59E0B\' viewBox=\'0 0 16 16\'><path d=\'M8 16s6-5.686 6-10A6 6 0 0 0 2 6c0 4.314 6 10 6 10zm0-7a3 3 0 1 1 0-6 3 3 0 0 1 0 6z\'/></svg>'">
+            <img src="./static/1_logo_color_ComMap.png" alt="ComMap-TEC Logo" class="logo-img" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'50\' height=\'50\' fill=\'%23F59E0B\' viewBox=\'0 0 16 16\'><path d=\'M8 16s6-5.686 6-10A6 6 0 0 0 2 6c0 4.314 6 10 6 10zm0-7a3 3 0 1 1 0-6 3 3 0 0 1 0 6z\'/></svg>'">
             ComMap-TEC
         </div>
 
@@ -1320,9 +1320,15 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
     let bancoDeDados = [];
     let adminAutenticado = false;
 
+    // API central hospedada no Render. O frontend pode ser servido pelo
+    // próprio Render ou pelo GitHub Pages sem precisar alterar as rotas.
+    // Se mudar o endereço do backend, altere somente esta constante.
+    const GEOPORTAL_API_BASE = (window.GEOPORTAL_API_URL || 'https://geoportal-favelas.onrender.com').replace(/\/$/, '');
+
     async function apiRequest(path, options = {}) {
-        const response = await fetch(path, {
-            credentials: 'same-origin',
+        const normalizedPath = path.startsWith('/') ? path : `/${path}`;
+        const response = await fetch(`${GEOPORTAL_API_BASE}${normalizedPath}`, {
+            credentials: 'include',
             ...options,
             headers: { 'Content-Type': 'application/json', ...(options.headers || {}) }
         });
