@@ -632,13 +632,14 @@
     }
 
     .btn-contribuir-flutuante {
-        position: absolute; top: 480px; right: 20px; 
+        position: absolute; top: 72px; right: 20px;
         background: var(--color-secondary); color: white;
-        padding: 12px 20px; border-radius: 30px;
-        font-weight: 700; font-size: 0.95rem; cursor: pointer; 
-        z-index: 1000; transition: all 0.3s;
-        box-shadow: var(--shadow-lg); border: 2px solid var(--color-surface);
-        display: flex; align-items: center; gap: 8px;
+        padding: 8px 13px; border-radius: 22px;
+        font-weight: 700; font-size: 0.78rem; cursor: pointer;
+        z-index: 1000; transition: all 0.2s;
+        box-shadow: var(--shadow-md); border: 1px solid rgba(255,255,255,.9);
+        display: flex; align-items: center; gap: 7px;
+        min-height: 34px;
     }
     .btn-contribuir-flutuante:hover {
         background: var(--color-secondary-hover);
@@ -785,6 +786,21 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
     .geodata-panel-tools select{grid-column:1/-1;width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:8px;background:#fff}
     .geodata-add-button{grid-column:1/-1;border:0;border-radius:8px;background:#0f766e;color:#fff;padding:10px;font-weight:700;cursor:pointer}
     .geodata-add-button:hover{background:#115e59}
+
+    .user-sources-section{border:1px solid var(--color-border);border-radius:9px;padding:12px;background:#f8fafc;display:flex;flex-direction:column;gap:10px}
+    .user-sources-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+    .user-sources-head strong{font-size:.88rem;color:var(--color-primary)}
+    .btn-add-source{border:1px solid #0f766e;background:#ecfdf5;color:#0f766e;border-radius:7px;padding:7px 10px;font-size:.78rem;font-weight:800;cursor:pointer;white-space:nowrap}
+    .btn-add-source:hover{background:#0f766e;color:#fff}
+    .user-source-card{background:#fff;border:1px solid #dbe3ec;border-radius:8px;padding:11px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px;align-items:start}
+    .user-source-fields{display:grid;grid-template-columns:1fr 1fr;gap:8px;min-width:0}
+    .user-source-fields input,.user-source-fields select{width:100%;min-width:0;padding:9px;border:1px solid #cbd5e1;border-radius:6px;font:inherit;font-size:.82rem;background:#fff}
+    .user-source-fields .source-url,.user-source-fields .source-file{grid-column:1/-1}
+    .user-source-fields input[type=file]{font-size:.76rem}
+    .user-source-remove{border:0;background:#fee2e2;color:#b91c1c;border-radius:6px;padding:8px 9px;cursor:pointer}
+    .user-source-hint{grid-column:1/-1;font-size:.72rem;color:#64748b;line-height:1.4}
+    @media(max-width:520px){.user-source-fields{grid-template-columns:1fr}.user-source-fields .source-url,.user-source-fields .source-file{grid-column:1}}
+
     .geodata-modal-content .btn-submit:disabled{opacity:.7;cursor:wait}
     .btn-add-geodata{position:absolute;top:20px;right:20px;z-index:1200;background:#0f766e;color:#fff;border:0;border-radius:24px;padding:11px 16px;font-weight:700;box-shadow:0 3px 12px #0003;cursor:pointer}
     .btn-add-geodata:hover{background:#115e59}
@@ -795,7 +811,7 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
     .geodata-layer-row:last-child{border-bottom:0}.geodata-layer-row small{display:block;color:#64748b;margin-top:2px}.geodata-layer-row a{font-size:12px;color:#0f766e;text-decoration:none;font-weight:700}
     .geodata-modal-content{width:min(560px,calc(100vw - 28px));max-height:90vh;overflow:auto}.geodata-help{font-size:13px;color:#64748b;margin-bottom:12px;line-height:1.5}
     .geodata-oam-info{background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:11px;font-size:13px;line-height:1.5;margin:8px 0 12px;color:#1e3a8a}.geodata-oam-info a{font-weight:700;color:#1d4ed8}
-    @media(max-width:700px){.btn-add-geodata{top:12px;right:12px;padding:9px 12px;font-size:12px}.geodata-panel{top:58px;right:10px}.btn-contribuir-flutuante{top:auto!important;bottom:18px!important;right:12px!important}}
+    @media(max-width:700px){.btn-add-geodata{top:12px;right:12px;padding:9px 12px;font-size:12px}.geodata-panel{top:58px;right:10px}.btn-contribuir-flutuante{top:58px!important;bottom:auto!important;right:12px!important;padding:7px 10px;font-size:11px;min-height:31px}}
 
 /* Autenticação e Dashboard organizado dentro da plataforma */
 .landing-auth-actions{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
@@ -955,7 +971,7 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
         </div>
 
         <div class="btn-contribuir-flutuante" id="btnToggleEtiqueta" onclick="toggleModoEtiqueta()" title="Sugerir e cadastrar nova base no mapa">
-            <i class="fas fa-map-marker-alt"></i> Cadastrar um novo Dado
+            <i class="fas fa-map-marker-alt"></i> Novo dado
         </div>
         <button class="btn-add-geodata" id="btnToggleGeodataPanel" onclick="toggleGerenciadorCamadas()"><i class="fas fa-layer-group"></i> Camadas</button>
         <div class="geodata-panel" id="geodataPanel">
@@ -1183,23 +1199,14 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
                 <input type="text" id="userNomeBase" placeholder="Ex: Mapeamento de Risco Comunitário">
             </div>
             
-            <div class="form-group">
-                <label>Formato do Dado</label>
-                <select id="userFormato">
-                    <option value="SHP">Shapefile (SHP)</option>
-                    <option value="GeoJSON">GeoJSON</option>
-                    <option value="WMS">Serviço Web (WMS/WFS)</option>
-                    <option value="CSV">Tabela (CSV / XLS)</option>
-                    <option value="Raster">Imagem / Raster (TIF)</option>
-                    <option value="WebGIS">Dashboard / WebGIS</option>
-                    <option value="Outro">Outro Link Externo</option>
-                </select>
-            </div>
-
-            <div class="form-group">
-                <label>Link de Acesso (URL)</label>
-                <input type="url" id="userLink" placeholder="https://...">
-            </div>
+            <section class="user-sources-section" aria-label="Fontes de dados">
+                <div class="user-sources-head">
+                    <strong><i class="fas fa-database"></i> Fontes de dados</strong>
+                    <button type="button" class="btn-add-source" onclick="adicionarFonteUsuario()"><i class="fas fa-plus"></i> Adicionar fonte</button>
+                </div>
+                <p class="user-source-hint">Adicione uma ou várias fontes. Cada uma pode ser um endereço URL ou um arquivo enviado do seu computador. Upload direto disponível para GeoJSON e Shapefile ZIP.</p>
+                <div id="userSourcesList"></div>
+            </section>
             
             <button class="btn-submit" onclick="salvarEtiquetaUsuario()" style="background-color: var(--color-danger); margin-top: 20px;">
                 <i class="fas fa-paper-plane"></i> Publicar Ponto de Dado
@@ -2345,7 +2352,7 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
             showToast("Modo de inserção ativo. Clique no mapa!", "info");
         } else {
             btn.classList.remove('active-mode');
-            btn.innerHTML = '<i class="fas fa-map-marker-alt"></i> Cadastrar um novo Dado';
+            btn.innerHTML = '<i class="fas fa-map-marker-alt"></i> Novo dado';
             mapaContainer.style.cursor = '';
             instrucaoMapa.innerHTML = '<i class="fas fa-satellite"></i> Selecione um Estado para carregar as matrizes de dados territoriais';
             instrucaoMapa.style.backgroundColor = 'rgba(15, 23, 42, 0.85)';
@@ -2365,8 +2372,8 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
         
         document.getElementById('userInstituicao').value = '';
         document.getElementById('userNomeBase').value = '';
-        document.getElementById('userLink').value = '';
-        document.getElementById('userFormato').selectedIndex = 0;
+        document.getElementById('userSourcesList').innerHTML = '';
+        adicionarFonteUsuario();
     }
 
     function fecharModalUsuario() {
@@ -2384,7 +2391,9 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
         document.getElementById('userLng').value=(base.coordenadas||[])[1]||'';
         document.getElementById('userInstituicao').value=base.instituicao||'';
         document.getElementById('userNomeBase').value=base.nomeBase||'';
-        const c=(base.camadas||[])[0]||{};document.getElementById('userFormato').value=c.formato||'Outro';document.getElementById('userLink').value=c.link||'';
+        document.getElementById('userSourcesList').innerHTML='';
+        (base.camadas||[]).forEach(c=>adicionarFonteUsuario(c));
+        if(!(base.camadas||[]).length)adicionarFonteUsuario();
         document.querySelector('#userModal .modal-header h2').innerHTML='<i class="fas fa-edit"></i> Atualizar meu dado';
         document.querySelector('#userModal .btn-submit').innerHTML='<i class="fas fa-save"></i> Salvar atualização';
     }
@@ -2395,47 +2404,121 @@ padding:6px 9px;border-radius:8px;font-size:.68rem;font-weight:700;cursor:pointe
         catch(e){showToast(e.message||'Não foi possível excluir.','error');}
     }
 
-    function salvarEtiquetaUsuario() {
-        const sigla = document.getElementById('userSigla').value;
-        const lat = parseFloat(document.getElementById('userLat').value);
-        const lng = parseFloat(document.getElementById('userLng').value);
-        
-        const instituicao = document.getElementById('userInstituicao').value.trim();
-        const nomeBase = document.getElementById('userNomeBase').value.trim();
-        const link = document.getElementById('userLink').value.trim();
-        const formato = document.getElementById('userFormato').value;
+    let userSourceCounter = 0;
 
-        if(!instituicao || !nomeBase || !link) {
-            showToast("Por favor, preencha a Instituição, Nome e o Link.", "error");
-            return;
-        }
-
-        const novaBaseUsuario = {
-            instituicao: instituicao,
-            nomeBase: nomeBase,
-            abrangencia: [sigla],
-            coordenadas: [lat, lng],
-            camadas: [
-                {
-                    nome: "Base fornecida pelo usuário",
-                    formato: formato,
-                    link: link
-                }
-            ]
+    function adicionarFonteUsuario(dados = {}) {
+        const list=document.getElementById('userSourcesList');
+        const id='user-source-'+(++userSourceCounter);
+        const formato=String(dados.formato||'Outro');
+        const isUpload=!!(dados.arquivo_url||dados.layer_id||dados.origem==='arquivo');
+        const card=document.createElement('div');
+        card.className='user-source-card';
+        card.dataset.sourceId=id;
+        const options=[
+            ['SHP','Shapefile ZIP'],['GeoJSON','GeoJSON'],['WMS','Serviço WMS/WFS'],
+            ['CSV','Tabela CSV / XLS'],['Raster','Imagem / Raster'],['WebGIS','Dashboard / WebGIS'],['Outro','Outro link externo']
+        ];
+        card.innerHTML=`
+          <div class="user-source-fields">
+            <input class="source-name" type="text" placeholder="Nome da fonte (ex.: Mapa de risco)" value="${escapeHtml(dados.nome||'')}">
+            <select class="source-format">${options.map(([v,l])=>`<option value="${v}" ${formato===v?'selected':''}>${l}</option>`).join('')}</select>
+            <input class="source-url" type="url" placeholder="URL de direcionamento (https://...)" value="${escapeHtml(dados.link_externo||((!isUpload)?(dados.link||'') :''))}">
+            <input class="source-file" type="file" accept=".geojson,.json,.zip,application/geo+json,application/json,application/zip">
+            <span class="user-source-hint">${isUpload?'Arquivo já enviado: '+escapeHtml(dados.nome_arquivo||'arquivo associado'):'Escolha um arquivo GeoJSON ou Shapefile ZIP, ou informe uma URL. Para formatos diferentes, use um link público.'}</span>
+            <input class="source-existing-link" type="hidden" value="${escapeHtml(dados.link||'')}">
+            <input class="source-layer-id" type="hidden" value="${escapeHtml(dados.layer_id||'')}">
+            <input class="source-file-name" type="hidden" value="${escapeHtml(dados.nome_arquivo||'')}">
+          </div>
+          <button type="button" class="user-source-remove" title="Remover fonte" aria-label="Remover fonte"><i class="fas fa-trash"></i></button>`;
+        card.querySelector('.user-source-remove').addEventListener('click',()=>{card.remove();});
+        const formatEl=card.querySelector('.source-format');
+        const fileEl=card.querySelector('.source-file');
+        const urlEl=card.querySelector('.source-url');
+        const hint=card.querySelector('.user-source-hint');
+        const updateMode=()=>{
+            const f=formatEl.value;
+            const supportsUpload=['SHP','GeoJSON'].includes(f);
+            fileEl.disabled=!supportsUpload;
+            fileEl.title=supportsUpload?'Envie um arquivo do computador':'Para este formato, informe uma URL pública.';
+            hint.textContent=supportsUpload?'Você pode enviar um arquivo .zip (Shapefile) ou .geojson/.json, ou informar uma URL. Se preencher ambos, o arquivo será enviado e a URL externa também será mantida.':'Este formato utiliza URL de direcionamento. Para anexar um arquivo, selecione GeoJSON ou Shapefile ZIP.';
         };
+        formatEl.addEventListener('change',updateMode);updateMode();
+        list.appendChild(card);
+    }
 
-        const endpoint = baseEditingId ? `/api/bases/${baseEditingId}` : '/api/bases/user';
-        const method = baseEditingId ? 'PUT' : 'POST';
-        apiRequest(endpoint, { method, body: JSON.stringify(novaBaseUsuario) })
-            .then(async () => {
-                await carregarBanco();
-                await atualizarDashboard();
-                fecharModalUsuario();
-                baseEditingId = null;
-                showToast("Dado salvo com sucesso e disponibilizado na plataforma.", "success");
-                abrirDadosEstado(sigla);
-            })
-            .catch(error => showToast("Não foi possível salvar no servidor: " + error.message, "error"));
+    async function prepararFontesUsuario() {
+        const cards=[...document.querySelectorAll('#userSourcesList .user-source-card')];
+        if(!cards.length)throw new Error('Adicione pelo menos uma fonte de dados.');
+        const fontes=[];
+        const sigla=document.getElementById('userSigla').value;
+        for(let i=0;i<cards.length;i++){
+            const card=cards[i];
+            const nome=card.querySelector('.source-name').value.trim()||`Fonte ${i+1}`;
+            const formato=card.querySelector('.source-format').value;
+            const url=card.querySelector('.source-url').value.trim();
+            const file=card.querySelector('.source-file').files[0];
+            let link=card.querySelector('.source-existing-link').value.trim();
+            let layerId=card.querySelector('.source-layer-id').value.trim();
+            let nomeArquivo=card.querySelector('.source-file-name').value.trim();
+
+            if(file){
+                if(!['SHP','GeoJSON'].includes(formato))throw new Error('O envio de arquivo está disponível para GeoJSON e Shapefile ZIP.');
+                const isGeo=formato==='GeoJSON';
+                const valid=isGeo?/\.geojson$|\.json$/i.test(file.name):/\.zip$/i.test(file.name);
+                if(!valid)throw new Error(isGeo?'Selecione um arquivo .geojson ou .json.':'Selecione um Shapefile compactado em .zip.');
+                const max=isGeo?8*1024*1024:25*1024*1024;
+                if(file.size>max)throw new Error(`O arquivo "${file.name}" ultrapassa o limite de ${isGeo?'8 MB':'25 MB'}.`);
+                const fd=new FormData();fd.append('file',file);fd.append('nome',nome);fd.append('abrangencia',sigla);
+                const endpoint=isGeo?'/api/layers/geojson':'/api/layers/shapefile';
+                const response=await fetch(GEOPORTAL_API_BASE+endpoint,{method:'POST',credentials:'include',body:fd});
+                const result=await response.json().catch(()=>({}));
+                if(!response.ok)throw new Error(result.error||`Falha ao enviar "${file.name}" (HTTP ${response.status}).`);
+                if(!result.id)throw new Error('O servidor não confirmou o armazenamento do arquivo.');
+                layerId=String(result.id);
+                link=isGeo?`/api/layers/${result.id}/geojson`:`/api/layers/${result.id}/archive`;
+                nomeArquivo=file.name;
+            }
+            if(!link&&!url)throw new Error(`Informe uma URL ou selecione um arquivo na fonte "${nome}".`);
+            fontes.push({
+                nome,formato,
+                link:link||url,
+                link_externo:url||null,
+                layer_id:layerId?Number(layerId):null,
+                nome_arquivo:nomeArquivo||null,
+                origem:layerId?'arquivo':'url'
+            });
+        }
+        return fontes;
+    }
+
+    async function salvarEtiquetaUsuario() {
+        const btn=document.querySelector('#userModal .btn-submit');
+        const sigla=document.getElementById('userSigla').value;
+        const lat=parseFloat(document.getElementById('userLat').value);
+        const lng=parseFloat(document.getElementById('userLng').value);
+        const instituicao=document.getElementById('userInstituicao').value.trim();
+        const nomeBase=document.getElementById('userNomeBase').value.trim();
+        if(!instituicao||!nomeBase){showToast('Preencha a Instituição e o Nome do Dado.','error');return;}
+        const original=btn.innerHTML;btn.disabled=true;btn.innerHTML='<i class="fas fa-spinner fa-spin"></i> Enviando fontes...';
+        try{
+            const camadas=await prepararFontesUsuario();
+            const novaBaseUsuario={
+                instituicao,nomeBase,abrangencia:[sigla],coordenadas:[lat,lng],camadas
+            };
+            const endpoint=baseEditingId?`/api/bases/${baseEditingId}`:'/api/bases/user';
+            const method=baseEditingId?'PUT':'POST';
+            await apiRequest(endpoint,{method,body:JSON.stringify(novaBaseUsuario)});
+            await carregarBanco();
+            await atualizarDashboard();
+            fecharModalUsuario();
+            baseEditingId=null;
+            showToast('Dado e fontes salvos com sucesso na plataforma.','success');
+            abrirDadosEstado(sigla);
+        }catch(error){
+            showToast('Não foi possível salvar: '+(error.message||'erro inesperado'),'error');
+        }finally{
+            btn.disabled=false;btn.innerHTML=original;
+        }
     }
 
     /**
