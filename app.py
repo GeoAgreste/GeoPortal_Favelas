@@ -243,6 +243,8 @@ def list_layers():
 def validate_layer_metadata(payload):
     nome = str(payload.get("nome", "")).strip()
     tipo = str(payload.get("tipo", "")).upper().strip()
+    if tipo in ("XYZ", "OAM", "ORTOFOTO"):
+        tipo = "TMS"
     url = str(payload.get("url", "")).strip() or None
     nome_camada = str(payload.get("nome_camada", "")).strip() or None
     allowed = ("GEOJSON", "SHPZIP", "WMS", "WFS", "TMS", "WMTS", "XYZ", "OAM", "ORTOFOTO")
@@ -553,24 +555,58 @@ def proxy_wfs_features(layer_id):
         conn.close()
     if not row:
         return jsonify({"error": "Camada WFS não encontrada."}), 404
+
     try:
         parsed = public_http_url(row["url"])
-        params = dict(parse_qsl(parsed.query, keep_blank_values=True))
-        params.update({"service": "WFS", "version": "2.0.0", "request": "GetFeature",
-                       "typeNames": row["nome_camada"], "outputFormat": "application/json", "count": "5000"})
-        target = urlunparse(parsed._replace(query=urlencode(params)))
-        req = Request(target, headers={"User-Agent": "GeoPortal-Favelas/1.0", "Accept": "application/json"})
-        with urlopen(req, timeout=35) as upstream:
-            data = json.loads(upstream.read(20 * 1024 * 1024 + 1).decode("utf-8"))
-        if not isinstance(data, dict) or data.get("type") not in ("FeatureCollection", "Feature"):
-            return jsonify({"error": "O serviço não retornou GeoJSON. Confira a versão e o nome técnico da camada."}), 502
-        response = jsonify(data)
-        if request.args.get("download") == "1":
-            response.headers["Content-Disposition"] = f'attachment; filename="wfs_camada_{layer_id}.geojson"'
-        return response
+        base_params = {
+            key.lower(): value
+            for key, value in parse_qsl(parsed.query, keep_blank_values=True)
+            if key.lower() not in {"service", "request", "version", "typename", "typenames",
+                                   "outputformat", "srsname", "count", "maxfeatures"}
+        }
+        last_error = "O serviço não retornou GeoJSON."
+        # Diferentes servidores implementam versões distintas do padrão WFS.
+        attempts = [
+            ("2.0.0", "typeNames", "count"),
+            ("1.1.0", "typeName", "maxFeatures"),
+            ("1.0.0", "typeName", "maxFeatures"),
+        ]
+        for version, type_key, limit_key in attempts:
+            params = dict(base_params)
+            params.update({
+                "service": "WFS",
+                "version": version,
+                "request": "GetFeature",
+                type_key: row["nome_camada"],
+                "outputFormat": "application/json",
+                "srsName": "EPSG:4326",
+                limit_key: "5000",
+            })
+            target = urlunparse(parsed._replace(query=urlencode(params)))
+            req = Request(target, headers={
+                "User-Agent": "GeoPortal-Favelas/2.0",
+                "Accept": "application/geo+json, application/json, */*"
+            })
+            try:
+                with urlopen(req, timeout=35) as upstream:
+                    raw = upstream.read(20 * 1024 * 1024 + 1)
+                if len(raw) > 20 * 1024 * 1024:
+                    return jsonify({"error": "A resposta WFS ultrapassou o limite de 20 MB. Reduza a abrangência ou filtre a camada no servidor."}), 413
+                data = json.loads(raw.decode("utf-8-sig"))
+                if isinstance(data, dict) and data.get("type") in ("FeatureCollection", "Feature"):
+                    response = jsonify(data)
+                    response.headers["Cache-Control"] = "public, max-age=60"
+                    if request.args.get("download") == "1":
+                        response.headers["Content-Disposition"] = f'attachment; filename="wfs_camada_{layer_id}.geojson"'
+                    return response
+                last_error = "O servidor respondeu, mas não retornou GeoJSON."
+            except Exception as exc:
+                last_error = str(exc)
+
+        raise RuntimeError(last_error)
     except Exception as exc:
         log.warning("Falha ao consultar WFS %s: %s", layer_id, exc)
-        return jsonify({"error": "Não foi possível consultar o WFS: " + str(exc)}), 502
+        return jsonify({"error": "Não foi possível consultar o WFS. Verifique o endereço, o nome técnico da camada, a versão suportada e se o servidor oferece saída GeoJSON. Detalhe: " + str(exc)}), 502
 
 
 @app.get("/api/layers/<int:layer_id>/wms")
@@ -584,36 +620,68 @@ def proxy_wms_tile(layer_id):
         conn.close()
     if not row:
         return jsonify({"error": "Camada WMS não encontrada."}), 404
+
     try:
         parsed = public_http_url(row["url"])
-        params = dict(parse_qsl(parsed.query, keep_blank_values=True))
-        allowed = {"service", "request", "version", "layers", "styles", "format",
-                   "transparent", "width", "height", "bbox", "srs", "crs", "exceptions", "time"}
+        # Normaliza parâmetros existentes na URL (incluindo SERVICE=..., VERSION=...).
+        params = {
+            key.lower(): value
+            for key, value in parse_qsl(parsed.query, keep_blank_values=True)
+            if key.lower() not in {"service", "request", "layers", "layer", "bbox",
+                                   "width", "height", "srs", "crs", "format",
+                                   "transparent", "version", "styles"}
+        }
+        allowed = {
+            "version", "styles", "format", "transparent", "width", "height",
+            "bbox", "srs", "crs", "exceptions", "time", "elevation",
+            "cql_filter", "env", "viewparams", "feature_count", "bgcolor",
+            "format_options", "buffer", "tiled", "sld", "sld_body"
+        }
         for key, value in request.args.items():
-            if key.lower() in allowed:
-                params[key] = value
-        params.update({"service": "WMS", "request": "GetMap", "layers": row["nome_camada"],
-                       "format": request.args.get("format", "image/png"),
-                       "transparent": request.args.get("transparent", "true")})
-        params.setdefault("version", "1.1.1")
+            lower = key.lower()
+            if lower in allowed:
+                params[lower] = value
+
+        # Leaflet envia BBOX/WIDTH/HEIGHT/SRS por tile. WMS 1.1.1 evita
+        # ambiguidades de ordem dos eixos comuns em servidores WMS 1.3.0.
+        params.update({
+            "service": "WMS",
+            "request": "GetMap",
+            "version": "1.1.1",
+            "layers": row["nome_camada"],
+            "styles": params.get("styles", ""),
+            "format": params.get("format", "image/png"),
+            "transparent": params.get("transparent", "true"),
+            "width": params.get("width", "256"),
+            "height": params.get("height", "256"),
+        })
+        if "bbox" not in params:
+            return jsonify({"error": "Requisição WMS sem BBOX. Atualize a página e tente novamente."}), 400
+        if "srs" not in params and "crs" not in params:
+            params["srs"] = "EPSG:3857"
+
         target = urlunparse(parsed._replace(query=urlencode(params)))
-        req = Request(target, headers={"User-Agent": "GeoPortal-Favelas/1.1", "Accept": "image/png,image/jpeg,*/*"})
-        with urlopen(req, timeout=30) as upstream:
-            content_type = upstream.headers.get("Content-Type", "image/png")
+        req = Request(target, headers={
+            "User-Agent": "GeoPortal-Favelas/2.0",
+            "Accept": "image/png,image/jpeg,image/webp,*/*"
+        })
+        with urlopen(req, timeout=35) as upstream:
+            content_type = upstream.headers.get("Content-Type", "image/png").split(";")[0].strip()
             payload = upstream.read(8 * 1024 * 1024 + 1)
             if len(payload) > 8 * 1024 * 1024:
                 return jsonify({"error": "Resposta WMS excedeu 8 MB."}), 502
         if not content_type.lower().startswith("image/"):
             preview = payload[:1200].decode("utf-8", errors="replace")
             log.warning("WMS %s retornou conteúdo não-imagem: %s", layer_id, preview)
-            return jsonify({"error": "O servidor WMS não retornou uma imagem. Verifique GetCapabilities, nome da camada e disponibilidade do serviço."}), 502
+            return jsonify({"error": "O servidor WMS não retornou uma imagem. Confira o GetCapabilities, o nome técnico da camada e a disponibilidade do serviço."}), 502
+
         response = make_response(payload)
         response.headers["Content-Type"] = content_type
         response.headers["Cache-Control"] = "public, max-age=300"
         return response
     except Exception as exc:
         log.warning("Falha no proxy WMS %s: %s", layer_id, exc)
-        return jsonify({"error": "Não foi possível obter imagem do WMS: " + str(exc)}), 502
+        return jsonify({"error": "Não foi possível obter imagem do WMS. Verifique URL, nome da camada e compatibilidade do serviço. Detalhe: " + str(exc)}), 502
 
 
 def admin_required(fn):
